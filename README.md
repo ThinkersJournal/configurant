@@ -86,9 +86,8 @@ configurant-scan configurant.toml --root . --lang python                      # 
 configurant-scan configurant.toml --root . --lang python --accept APP_PORT --write
 ```
 
-If you name the server yourself with `--server`, its arguments are no longer added for you: add
-`--server-arg=--stdio` for the Python and TypeScript servers, or the scan times out. On Windows, npm installs a `.cmd`
-shim, so give `--server` its full path. A proposal is not marked `required`; check that yourself.
+After 0.8.14, `--server <path>` to the default server keeps its `--stdio`, and on Windows npm's `.cmd` shim is found on
+`PATH`. In 0.8.14 and earlier, add `--server-arg=--stdio` and give `--server` the shim's full path. A proposal is not marked `required`; check that yourself.
 
 ## Reference
 
