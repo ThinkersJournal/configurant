@@ -27,9 +27,9 @@ Docs read: 10 (`README.md`, `docs/DESIGN.md`, `GUI.md`, `PRIOR-ART.md`, `SCAN.md
 | 7 | Transfer progress callback (a spinner only today) | `TRANSFER-UI.md` q4 | done (0.6.7 library, 0.6.8 TUI and GUI show "copying: N of M records" next to the spinner) | - |
 | 8 | Check the GUI with a real screen reader (only the accessibility tree is tested) | `GUI.md` | open: find a check that needs no person (e.g. scripted NVDA); if none exists, say so for a board item | - |
 | 9 | GUI arrow-key navigation inside the value list | `GUI.md` "does not give" | done: arrows move the focused row, the detail follows (0.5.1) | - |
-| 10 | Scan assist for Python/TypeScript (Rust only so far) | `SCAN.md` q2 | open (PM 2026-12-04 withdrew the on-demand hold, and the Rust-only-first ruling) | - |
+| 10 | Scan assist for Python/TypeScript (Rust only so far) | `SCAN.md` q2 | done (#125) | - |
 | 11 | Other modules: ports, paths, logging | spec s4 "Other modules" | done: design `docs/MODULES.md` (#63, 0.5.24); ports P1-P4 (#64, 0.5.25), interface v2 + P5 (#66, 0.5.27), logging L1-L3 (#68, 0.5.29), paths T1-T5 (#70, 0.5.31), patent re-sweep (#72); `synapsed` adopts ports in its own PR (the Synapse lane said yes 2026-10-30) | - |
-| 12 | Further customers: lanes' tooling, direct-backend projects through PersistAnt | spec "First customers" | open: prepare adoption patches (synapse ports, AntSpawn, lane tooling) and offer them; each lane decides to merge | - |
+| 12 | Further customers: lanes' tooling, direct-backend projects through PersistAnt | spec "First customers" | patches prepared and offered (`docs/adoption/`): synapsed ports, AntSpawn version bump; no patch for lane tooling; each lane decides to merge | - |
 | 13 | Export a schema as JSON Schema for editors | `PRIOR-ART.md` (schemars) | done (CireSnave 2026-11-07: "Row 13 is approved."): `Schema::json_schema` and `configurant json-schema <schema>`; secrets left out | - |
 | 14 | Env/CLI list items containing a comma | HANDOFF "Known gaps" | done: backslash escape `\,` (PM 2026-10-25), 0.3.0 | - |
 | 15 | Module validation for schema defaults | HANDOFF "Known gaps" | done: defaults checked by a registered module at load (PM 2026-10-25), 0.4.0 | - |
