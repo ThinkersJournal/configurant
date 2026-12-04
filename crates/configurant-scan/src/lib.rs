@@ -14,7 +14,7 @@ pub mod lang;
 pub mod lsp;
 pub mod rust;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use configurant::schema_edit::NewValue;
@@ -80,6 +80,8 @@ pub struct Proposal {
     pub default_seen: Option<String>,
     /// The name looks like it holds a secret, so no default is kept.
     pub secret: bool,
+    /// A read fails without it (Python `os.environ[...]`) and no read gives a default.
+    pub required: bool,
 }
 
 impl Proposal {
@@ -101,9 +103,14 @@ impl Proposal {
         self.typed().0.name()
     }
 
-    /// What the report appends to a proposal that must not hold a default.
+    /// What the report appends to a proposal that must not hold a default or must be set.
     pub fn mark(&self) -> &'static str {
-        if self.secret { " (no default)" } else { "" }
+        match (self.secret, self.required) {
+            (true, true) => " (no default) (required)",
+            (true, false) => " (no default)",
+            (false, true) => " (required)",
+            (false, false) => "",
+        }
     }
 
     /// The value to hand to `schema_edit::add_value` once a human has accepted it.
@@ -120,6 +127,7 @@ impl Proposal {
         n.env = Some(self.env.clone());
         n.default = default;
         n.secret = self.secret;
+        n.required = self.required;
         n
     }
 }
@@ -211,6 +219,8 @@ pub fn scan_lang(
     };
     let mut by_env: BTreeMap<String, Proposal> = BTreeMap::new();
     let prefix = schema.project.env_prefix.as_deref();
+    // Names some read raises on when unset, and names some read gives a default.
+    let (mut raises, mut defaulted) = (BTreeSet::new(), BTreeSet::new());
     let (files, unsupported) = rust::walk(root, lang)?;
     out.skipped = unsupported
         .iter()
@@ -248,12 +258,19 @@ pub fn scan_lang(
                 continue;
             };
             let secret = looks_secret(&env);
+            if c.api == Api::PyEnvironItem {
+                raises.insert(env.clone());
+            }
+            if c.default.is_some() {
+                defaulted.insert(env.clone());
+            }
             let p = by_env.entry(env.clone()).or_insert_with(|| Proposal {
                 key: guess_key(&env, prefix),
                 env,
                 sites: Vec::new(),
                 default_seen: None,
                 secret,
+                required: false,
             });
             p.sites.push(site);
             if !p.secret && p.default_seen.is_none() {
@@ -261,7 +278,8 @@ pub fn scan_lang(
             }
         }
     }
-    for (env, p) in by_env {
+    for (env, mut p) in by_env {
+        p.required = raises.contains(&env) && !defaulted.contains(&env);
         if schema
             .values()
             .iter()

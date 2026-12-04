@@ -87,7 +87,7 @@ configurant-scan configurant.toml --root . --lang python --accept APP_PORT --wri
 ```
 
 After 0.8.14, `--server <path>` to the default server keeps its `--stdio`, and on Windows npm's `.cmd` shim is found on
-`PATH`. In 0.8.14 and earlier, add `--server-arg=--stdio` and give `--server` the shim's full path. A proposal is not marked `required`; check that yourself.
+`PATH`. In 0.8.14 and earlier, add `--server-arg=--stdio` and give `--server` the shim's full path. From the next release, a Python `os.environ["X"]` read with no default anywhere is proposed as `required`; other proposals, and every proposal in 0.8.14 and earlier, are not marked, so check that yourself.
 
 ## Reference
 

@@ -457,3 +457,38 @@ fn a_typescript_look_alike_is_rejected() {
     let p = scan_lang(&t.0, &schema(), &mut at("/p/a.ts"), Language::TypeScript).unwrap();
     assert_eq!((p.proposals.len(), p.rejected), (0, 1));
 }
+
+#[test]
+fn a_python_subscript_read_with_no_default_anywhere_is_required() {
+    let t = Tree::new(
+        "required",
+        &[(
+            "app.py",
+            "import os
+a = os.environ[\"APP_MUST\"]
+b = os.environ.get(\"APP_MAY\")
+c = os.environ[\"APP_HAS\"]
+d = os.getenv(\"APP_HAS\", \"x\")
+e = os.environ[\"APP_TOKEN\"]
+f = os.getenv(\"APP_TOKEN\", \"canary\")
+",
+        )],
+    );
+    let mut py = Fixed(Ok(Some(PY_OS.into())));
+    let p = scan_lang(&t.0, &schema(), &mut py, Language::Python).unwrap();
+    let required: Vec<_> = p
+        .proposals
+        .iter()
+        .filter(|p| p.required)
+        .map(|p| p.env.as_str())
+        .collect();
+    assert_eq!(required, ["APP_MUST"]);
+    assert!(
+        p.report()
+            .lines()
+            .any(|l| l.contains("APP_MUST") && l.contains("(required)"))
+    );
+    let out = p.accept(SCHEMA, &["APP_MUST".to_owned()]).unwrap();
+    let s = Schema::parse(&out).unwrap();
+    assert!(s.get("app.must").unwrap().required);
+}
