@@ -3,7 +3,7 @@
 //! project reads that its schema does not declare. Read-only unless `--accept` is given with `--write`.
 #![forbid(unsafe_code)]
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Duration;
 
@@ -51,6 +51,42 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
     ExitCode::from(1)
 }
 
+/// The server to start and its arguments. The default server's own arguments apply when no
+/// `--server-arg` is given and the command is that server, however its path is written.
+fn server_command(lang: Language, server: Option<&str>, given: &[String]) -> (String, Vec<String>) {
+    let (default, default_args): (&str, &[&str]) = match lang {
+        Language::Python => ("pyright-langserver", &["--stdio"]),
+        Language::TypeScript => ("typescript-language-server", &["--stdio"]),
+        _ => ("rust-analyzer", &[]),
+    };
+    let command = server.unwrap_or(default);
+    let is_default = Path::new(command)
+        .file_stem()
+        .is_some_and(|s| s.eq_ignore_ascii_case(default));
+    let args = if given.is_empty() && is_default {
+        default_args.iter().map(|a| (*a).to_owned()).collect()
+    } else {
+        given.to_vec()
+    };
+    (on_path(command), args)
+}
+
+/// Windows starts only `.exe` files by bare name, and npm installs `.cmd` shims: find the file on
+/// `PATH`. A command with a directory, or one not found, is returned as given.
+fn on_path(command: &str) -> String {
+    if !cfg!(windows) || Path::new(command).components().count() != 1 {
+        return command.to_owned();
+    }
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path)
+        // A relative entry would let the scanned project supply the program.
+        .filter(|dir| dir.is_absolute())
+        .flat_map(|dir| ["exe", "cmd"].map(|e| dir.join(format!("{command}.{e}"))))
+        .find(|p| p.is_file())
+        .and_then(|p| p.into_os_string().into_string().ok())
+        .unwrap_or_else(|| command.to_owned())
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let text = match std::fs::read_to_string(&cli.schema) {
@@ -61,16 +97,7 @@ fn main() -> ExitCode {
         Ok(s) => s,
         Err(e) => return fail(format!("{}: {e}", cli.schema.display())),
     };
-    let (command, mut args) = match (&cli.server, cli.lang) {
-        (Some(s), _) => (s.clone(), Vec::new()),
-        (None, Language::Python) => ("pyright-langserver".to_owned(), vec!["--stdio".to_owned()]),
-        (None, Language::TypeScript) => (
-            "typescript-language-server".to_owned(),
-            vec!["--stdio".to_owned()],
-        ),
-        (None, _) => ("rust-analyzer".to_owned(), Vec::new()),
-    };
-    args.extend(cli.server_arg.iter().cloned());
+    let (command, args) = server_command(cli.lang, cli.server.as_deref(), &cli.server_arg);
     let mut server =
         match LspResolver::start(&command, &args, &cli.root, Duration::from_secs(cli.wait)) {
             Ok(s) => s,
