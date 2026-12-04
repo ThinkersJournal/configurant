@@ -136,6 +136,8 @@ pub struct Proposals {
     pub rejected: usize,
     /// Calls the server could not resolve: the scan is partial while this is not zero.
     pub unresolved: usize,
+    /// Where those calls are, one entry per unresolved call.
+    pub unresolved_sites: Vec<Site>,
     /// Env names the schema declares already.
     pub known: usize,
     /// Env names whose guessed key the schema uses for a different env: decide these by hand.
@@ -236,6 +238,7 @@ pub fn scan_lang(
                     }
                     None => {
                         out.unresolved += 1;
+                        out.unresolved_sites.push(site);
                         continue;
                     }
                 }
@@ -379,8 +382,13 @@ impl Proposals {
         if self.unresolved > 0 {
             let _ = writeln!(
                 o,
-                "PARTIAL: the language server could not resolve {} calls, so this list may be missing variables",
-                self.unresolved
+                "PARTIAL: the language server could not resolve {} calls, so this list may be missing variables: {}",
+                self.unresolved,
+                self.unresolved_sites
+                    .iter()
+                    .map(at)
+                    .collect::<Vec<_>>()
+                    .join(", ")
             );
         }
         o

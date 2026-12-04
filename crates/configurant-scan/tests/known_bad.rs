@@ -330,6 +330,26 @@ fn the_report_names_partial_and_never_carries_a_secret_default() {
     assert!(!r.contains("hunter2-canary"));
 }
 
+#[test]
+fn the_report_says_where_the_unresolved_calls_are() {
+    let t = Tree::new(
+        "where",
+        &[(
+            "src/main.rs",
+            "fn f() {
+ let _ = std::env::var(\"X_Y\");
+
+ let _ = std::env::var(\"Z_W\");
+}
+",
+        )],
+    );
+    let p = scan(&t.0, &schema(), &mut Fixed(Ok(None))).unwrap();
+    let r = p.report();
+    let line = r.lines().find(|l| l.starts_with("PARTIAL")).unwrap();
+    assert!(line.contains("src/main.rs:2, src/main.rs:4"), "{line}");
+}
+
 const PY_OS: &str = "/x/pyright/dist/typeshed-fallback/stdlib/os/__init__.pyi";
 const NODE_PROCESS: &str = "/x/node_modules/@types/node/process.d.ts";
 
