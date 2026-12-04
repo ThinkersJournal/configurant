@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.14 — every public item documented
+
+ROADMAP row 36: every public item of the library crates is documented, enforced by `#![warn(missing_docs)]` (CI builds with `-D warnings`). Also a `configurant-scan` test fixture builds its stand-in secret default at run time, so the secret scan no longer reads the source as holding one (SEC-002).
+
 ## 0.8.13 — GUI read by a screen reader
 
 ROADMAP row 12: adoption patches for synapsed and AntSpawn, and row 24's WebHostAnt schema fragment, in `docs/adoption/`; rows 10, 12 and 24 updated.
