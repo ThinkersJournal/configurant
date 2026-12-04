@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.11 — atomic config saves, and `.bak` keeps the file's permissions
+
+`configurant::edit::save_with_backup` (used by the TUI, GUI, browser wizard, transfer front ends and now `configurant migrate --write`) no longer rewrites the file in place: the new text goes to a temporary file beside it, is flushed and renamed over it (ROADMAP row 34). Before, a crash or a full disk mid-write left a truncated file, and on Unix the `.bak` of a `0600` file was created with the default mode. Behaviour changes: a symlinked file stays a link and its target is replaced; a read-only file is refused; the saved file is owned by the saving user and other hard links keep the old text. Tests: `tests/known_bad_atomic_save.rs` (the replace-not-rewrite test was red before the change). Also the 2026-12-04 completeness read as ROADMAP rows 34 to 41. Every library and binary root now has `#![forbid(unsafe_code)]` (row 40; the bin `configurant-scan-fake-lsp` is test support and is not changed).
+
 ## 0.8.10 — CI: portfolio workflow pin to CodeRipper 0.48.1
 
 Moved the `portfolio.yml` pin in `.github/workflows/ci.yml` from CodeRipper dc45e36 to 467fd259 (CODERIPPER_VERSION 0.48.1), per pm-ants. CI-only; no crate code changed. Verified by the PR checks running at the new pin.

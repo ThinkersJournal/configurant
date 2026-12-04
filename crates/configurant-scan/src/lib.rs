@@ -7,6 +7,7 @@
 //! A scan that could not confirm every call says so ([`Proposals::is_partial`]); it never returns a short
 //! list as if it were complete. A secret-looking name is proposed as `secret` with no default, and the
 //! default seen beside it is dropped here, so no output path can carry it.
+#![forbid(unsafe_code)]
 
 pub mod lsp;
 pub mod rust;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! `configurant`: check a schema, print its help, or explain where a value comes from.
+#![forbid(unsafe_code)]
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -195,15 +196,10 @@ fn migrate(
         print!("{}", result.text);
         return Ok(());
     }
+    configurant::edit::save_with_backup(file, &text, &result.text)?;
     let mut bak = file.clone().into_os_string();
     bak.push(".bak");
     let bak = PathBuf::from(bak);
-    if bak.exists() {
-        return Err(format!("{} exists; move it away first", bak.display()));
-    }
-    std::fs::write(&bak, &text).map_err(|e| format!("cannot write {}: {e}", bak.display()))?;
-    std::fs::write(file, &result.text)
-        .map_err(|e| format!("cannot write {}: {e}", file.display()))?;
     eprintln!(
         "{}: config version {} -> {} (original saved as {})",
         file.display(),

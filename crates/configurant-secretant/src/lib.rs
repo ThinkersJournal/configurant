@@ -5,6 +5,7 @@
 //! The adapter holds a [`secretant::SecretReader`] (the store path, how to unlock it and a timeout, all chosen
 //! by the application, never by the schema). A failure is a [`SourceFailure`] kind and nothing else: SecretAnt's
 //! own errors carry a class only, and this adapter keeps it that way.
+#![forbid(unsafe_code)]
 
 use std::fmt;
 

@@ -2,6 +2,7 @@
 //! The terminal front end's state machine and drawing. It holds an [`configurant::edit::Session`],
 //! turns key presses into staged edits, shows a review, and asks for a confirmation; it never writes
 //! a file itself. A confirmed change leaves as [`Effect::Write`], which the caller carries out.
+#![forbid(unsafe_code)]
 
 use std::collections::BTreeMap;
 
