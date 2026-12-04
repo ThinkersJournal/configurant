@@ -9,3 +9,5 @@ ROADMAP row 39: schema, fragment and configuration text larger than `MAX_TEXT_BY
 ROADMAP row 38: `docs/THREAT-MODEL.md`.
 
 ROADMAP row 35: `docs/GUIDE.md` (loading, every load error, exit codes).
+
+ROADMAP row 37: `docs/UPGRADING.md` (compatibility promise and upgrade steps).
