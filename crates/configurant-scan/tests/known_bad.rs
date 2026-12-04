@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use configurant::Schema;
 use configurant::schema_edit::add_value;
-use configurant_scan::{Resolver, ScanError, scan};
+use configurant_scan::{Language, Resolver, ScanError, scan, scan_lang};
 
 const STD_ENV: &str = "/home/u/.rustup/toolchains/t/lib/rustlib/src/rust/library/std/src/env.rs";
 
@@ -328,4 +328,105 @@ fn the_report_names_partial_and_never_carries_a_secret_default() {
     assert!(r.contains("PARTIAL"));
     assert!(r.contains("DB_PASSWORD") && r.contains("(no default)"));
     assert!(!r.contains("hunter2-canary"));
+}
+
+const PY_OS: &str = "/x/pyright/dist/typeshed-fallback/stdlib/os/__init__.pyi";
+const NODE_PROCESS: &str = "/x/node_modules/@types/node/process.d.ts";
+
+fn at(path: &str) -> Fixed {
+    Fixed(Ok(Some(path.to_owned())))
+}
+
+fn envs(p: &configurant_scan::Proposals) -> Vec<&str> {
+    p.proposals.iter().map(|x| x.env.as_str()).collect()
+}
+
+const PY: &str = r#"import os
+a = os.getenv("PY_HOST", 'localhost')
+b = os.environ.get("PY_TOKEN", "hunter2-default")
+c = os.environ["PY_PORT"]
+os.environ["PY_WRITTEN"] = "1"
+d = os.getenv(f"PY_{a}")
+e = os.getenv("PY_" + a)
+# os.getenv("PY_COMMENTED")
+"#;
+
+#[test]
+fn python_reads_are_found_writes_and_comments_are_not() {
+    let t = Tree::new(
+        "py",
+        &[
+            ("app.py", PY),
+            ("venv/lib.py", "os.getenv('PY_VENDORED')\n"),
+        ],
+    );
+    let p = scan_lang(&t.0, &schema(), &mut at(PY_OS), Language::Python).unwrap();
+    assert_eq!(envs(&p), ["PY_HOST", "PY_PORT", "PY_TOKEN"]);
+    assert_eq!(p.dynamic.len(), 2);
+    assert_eq!(p.proposals[0].default_seen.as_deref(), Some("localhost"));
+    assert!(!p.is_partial());
+}
+
+#[test]
+fn a_python_secret_default_reaches_no_output() {
+    let t = Tree::new("pysecret", &[("app.py", PY)]);
+    let p = scan_lang(&t.0, &schema(), &mut at(PY_OS), Language::Python).unwrap();
+    let text = p.accept(SCHEMA, &["PY_TOKEN".to_owned()]).unwrap();
+    let leaked = [format!("{p:?}"), p.report(), text]
+        .iter()
+        .any(|o| o.contains("hunter2"));
+    assert!(!leaked);
+}
+
+#[test]
+fn a_python_look_alike_is_rejected() {
+    let t = Tree::new("pyown", &[("app.py", "config.getenv('NOT_ENV')\n")]);
+    let p = scan_lang(&t.0, &schema(), &mut at("/p/config.py"), Language::Python).unwrap();
+    assert_eq!((p.proposals.len(), p.rejected), (0, 1));
+}
+
+const TS: &str = r#"const a = process.env.TS_HOST ?? "localhost";
+const b = process.env["TS_PORT"] || 8080;
+process.env.TS_WRITTEN = "1";
+const c = process.env[a];
+const { TS_X } = process.env;
+// process.env.TS_COMMENTED
+if (process.env.TS_FLAG === "1") {}
+"#;
+
+#[test]
+fn typescript_reads_are_found_and_computed_ones_reported() {
+    let t = Tree::new(
+        "ts",
+        &[
+            ("src/a.ts", TS),
+            ("node_modules/x/a.js", "process.env.TS_VENDORED\n"),
+        ],
+    );
+    let p = scan_lang(&t.0, &schema(), &mut at(NODE_PROCESS), Language::TypeScript).unwrap();
+    assert_eq!(envs(&p), ["TS_FLAG", "TS_HOST", "TS_PORT"]);
+    assert_eq!(p.dynamic.len(), 2);
+    assert_eq!(p.proposals[1].default_seen.as_deref(), Some("localhost"));
+    assert_eq!(p.proposals[2].default_seen.as_deref(), Some("8080"));
+}
+
+#[test]
+fn a_file_type_the_server_cannot_be_told_about_makes_the_scan_partial() {
+    let t = Tree::new("tsx", &[("src/a.tsx", "process.env.TS_HOST\n")]);
+    let p = scan_lang(&t.0, &schema(), &mut at(NODE_PROCESS), Language::TypeScript).unwrap();
+    assert!(p.is_partial());
+    assert!(p.report().contains("a.tsx"));
+}
+
+#[test]
+fn an_unknown_language_is_an_error_with_a_suggestion() {
+    let e = "pyhton".parse::<Language>().unwrap_err().to_string();
+    assert!(e.contains("did you mean `python`"));
+}
+
+#[test]
+fn a_typescript_look_alike_is_rejected() {
+    let t = Tree::new("tsown", &[("a.ts", "process.env.NOT_ENV;\n")]);
+    let p = scan_lang(&t.0, &schema(), &mut at("/p/a.ts"), Language::TypeScript).unwrap();
+    assert_eq!((p.proposals.len(), p.rejected), (0, 1));
 }

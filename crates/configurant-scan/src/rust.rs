@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::ScanError;
+use crate::{Language, ScanError};
 
 /// The reader API a candidate looks like.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -14,12 +14,16 @@ pub enum Api {
     EnvVarOs,
     EnvMacro,
     OptionEnvMacro,
+    PyGetenv,
+    PyEnvironGet,
+    PyEnvironItem,
+    NodeEnv,
 }
 
 impl Api {
     /// A function call the language server can check; a macro is accepted by name.
     pub fn is_function(self) -> bool {
-        matches!(self, Api::EnvVar | Api::EnvVarOs)
+        !matches!(self, Api::EnvMacro | Api::OptionEnvMacro)
     }
 }
 
@@ -53,7 +57,12 @@ const NEEDLES: [(&str, Api, usize); 4] = [
 
 /// Every `.rs` file under `root`, sorted, skipping dot-directories, `target` and `node_modules`.
 pub fn source_files(root: &Path) -> Result<Vec<PathBuf>, ScanError> {
-    let mut out = Vec::new();
+    Ok(walk(root, Language::Rust)?.0)
+}
+
+/// The files of `lang` under `root`, sorted, and those it has but cannot scan.
+pub(crate) fn walk(root: &Path, lang: Language) -> Result<(Vec<PathBuf>, Vec<PathBuf>), ScanError> {
+    let (mut out, mut unsupported) = (Vec::new(), Vec::new());
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
         let rd = std::fs::read_dir(&dir).map_err(|e| ScanError::Io {
@@ -67,18 +76,23 @@ pub fn source_files(root: &Path) -> Result<Vec<PathBuf>, ScanError> {
             })?;
             let path = entry.path();
             let name = entry.file_name().to_string_lossy().into_owned();
-            let is_dir = entry.file_type().map(|t| t.is_dir()).unwrap_or(false);
-            if is_dir {
-                if !name.starts_with('.') && name != "target" && name != "node_modules" {
+            if entry.file_type().map(|t| t.is_dir()).unwrap_or(false) {
+                if !lang.skips_dir(&name) {
                     stack.push(path);
                 }
-            } else if name.ends_with(".rs") {
+                continue;
+            }
+            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+            if lang.extensions().contains(&ext) {
                 out.push(path);
+            } else if lang.unsupported_extensions().contains(&ext) {
+                unsupported.push(path);
             }
         }
     }
     out.sort();
-    Ok(out)
+    unsupported.sort();
+    Ok((out, unsupported))
 }
 
 /// Candidates in one file's text.
@@ -123,11 +137,11 @@ pub fn candidates(file: &Path, text: &str) -> Vec<Candidate> {
 }
 
 /// A needle glued to the end of an identifier (`option_env!(` seen as `env!(`, `myenv::var(`) is not it.
-fn glued(text: &str, at: usize) -> bool {
+pub(crate) fn glued(text: &str, at: usize) -> bool {
     matches!(text[..at].chars().next_back(), Some(c) if c.is_alphanumeric() || c == '_')
 }
 
-fn skip_ws(text: &str, mut at: usize) -> usize {
+pub(crate) fn skip_ws(text: &str, mut at: usize) -> usize {
     while let Some(c) = text[at..].chars().next() {
         if c.is_whitespace() {
             at += c.len_utf8();

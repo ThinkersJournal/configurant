@@ -29,6 +29,15 @@ jobs:
           toolchain: stable
           components: clippy, rustfmt, rust-analyzer, rust-src
 
+      # The real pyright and TypeScript servers for configurant-scan's tests, pinned by the lockfile.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Install the test language servers
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: crates/configurant-scan/tests/node
+
       - name: cargo fmt --check
         run: cargo fmt --check
 

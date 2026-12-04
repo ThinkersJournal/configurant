@@ -9,6 +9,7 @@
 //! default seen beside it is dropped here, so no output path can carry it.
 #![forbid(unsafe_code)]
 
+pub mod lang;
 pub mod lsp;
 pub mod rust;
 
@@ -18,6 +19,7 @@ use std::path::{Path, PathBuf};
 use configurant::schema_edit::NewValue;
 use configurant::{Schema, ValueType};
 
+pub use lang::{Language, UnknownLanguage};
 pub use rust::{Api, Arg, Candidate};
 
 /// Why a scan could not run. No variant carries file contents.
@@ -120,11 +122,14 @@ pub struct Proposals {
     pub conflicts: Vec<String>,
     pub files: usize,
     pub candidates: usize,
+    pub language: Language,
+    /// Source files of the language that were not read: the scan is partial while this is not empty.
+    pub skipped: Vec<PathBuf>,
 }
 
 impl Proposals {
     pub fn is_partial(&self) -> bool {
-        self.unresolved > 0
+        self.unresolved > 0 || !self.skipped.is_empty()
     }
 }
 
@@ -158,27 +163,41 @@ fn guess_key(env: &str, prefix: Option<&str>) -> String {
     }
 }
 
-fn is_std_env(path: &str) -> bool {
-    path.ends_with("/library/std/src/env.rs")
-}
-
-/// Scan `root` and propose what `schema` lacks.
+/// Scan the Rust sources under `root` and propose what `schema` lacks.
 pub fn scan(
     root: &Path,
     schema: &Schema,
     resolver: &mut dyn Resolver,
 ) -> Result<Proposals, ScanError> {
-    let mut out = Proposals::default();
+    scan_lang(root, schema, resolver, Language::Rust)
+}
+
+/// [`scan`] for any supported language; `resolver` must be a server for it.
+pub fn scan_lang(
+    root: &Path,
+    schema: &Schema,
+    resolver: &mut dyn Resolver,
+    lang: Language,
+) -> Result<Proposals, ScanError> {
+    let mut out = Proposals {
+        language: lang,
+        ..Proposals::default()
+    };
     let mut by_env: BTreeMap<String, Proposal> = BTreeMap::new();
     let prefix = schema.project.env_prefix.as_deref();
-    for file in rust::source_files(root)? {
+    let (files, unsupported) = rust::walk(root, lang)?;
+    out.skipped = unsupported
+        .iter()
+        .map(|f| f.strip_prefix(root).unwrap_or(f).to_path_buf())
+        .collect();
+    for file in files {
         let text = std::fs::read_to_string(&file).map_err(|e| ScanError::Io {
             path: file.clone(),
             reason: e.to_string(),
         })?;
         out.files += 1;
         let rel = file.strip_prefix(root).unwrap_or(&file).to_path_buf();
-        for c in rust::candidates(&file, &text) {
+        for c in lang.candidates(&file, &text) {
             out.candidates += 1;
             let site = Site {
                 file: rel.clone(),
@@ -186,7 +205,7 @@ pub fn scan(
             };
             if c.api.is_function() {
                 match resolver.definition(&file, &text, c.line, c.col)? {
-                    Some(p) if is_std_env(&p) => {}
+                    Some(p) if lang.is_env_definition(&p) => {}
                     Some(_) => {
                         out.rejected += 1;
                         continue;
@@ -310,11 +329,23 @@ impl Proposals {
         if self.rejected > 0 {
             let _ = writeln!(
                 o,
-                "{} calls resolve to the project's own `env::var`, not std (skipped)",
+                "{} look-alike reads resolve to something other than the standard environment API (skipped)",
                 self.rejected
             );
         }
-        if self.is_partial() {
+        if !self.skipped.is_empty() {
+            let files: Vec<_> = self
+                .skipped
+                .iter()
+                .map(|f| f.display().to_string().replace('\\', "/"))
+                .collect();
+            let _ = writeln!(
+                o,
+                "PARTIAL: these files were not scanned (unsupported extension): {}",
+                files.join(", ")
+            );
+        }
+        if self.unresolved > 0 {
             let _ = writeln!(
                 o,
                 "PARTIAL: the language server could not resolve {} calls, so this list may be missing variables",
