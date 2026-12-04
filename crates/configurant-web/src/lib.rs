@@ -45,6 +45,7 @@
 //! # Ok(())
 //! # }
 //! ```
+#![forbid(unsafe_code)]
 
 mod actor;
 mod guard;

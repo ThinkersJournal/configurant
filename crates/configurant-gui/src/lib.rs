@@ -6,6 +6,7 @@
 //!
 //! A secret is never in this crate's memory: `Session::fields` hands over `<redacted>`, so there is
 //! nothing to render unmasked or to put on the clipboard, and no text box is ever opened for one.
+#![forbid(unsafe_code)]
 
 use std::collections::BTreeMap;
 

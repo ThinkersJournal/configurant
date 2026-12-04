@@ -10,7 +10,9 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use toml_edit::{Array, DocumentMut, Item, Table, TableLike, Value as EditValue};
 
@@ -373,18 +375,79 @@ pub enum EditError {
 /// Write `text` over `file`, saving `existing` (the file's current text) to `<file>.bak` first when the file
 /// exists. A backup that is already there is never overwritten: the call is refused and `file` is untouched. The
 /// one save function every front end shares; the error is a sentence for the person.
+///
+/// The file is replaced, never rewritten in place: the new text goes to a temporary file beside it, is flushed
+/// to disk and renamed over it, so a crash leaves the old text or the new, not a part of either. A symlink stays a
+/// link (its target is replaced), the file's permissions are kept on it and on the backup, and a read-only file
+/// is refused. The owner becomes the saving user, and other hard links keep the old text.
 pub fn save_with_backup(file: &Path, existing: &str, text: &str) -> Result<(), String> {
-    if file.exists() {
+    let cannot = |p: &Path, e: std::io::Error| format!("cannot write {}: {e}", p.display());
+    let (target, keep) = match std::fs::metadata(file) {
+        Ok(m) if !m.is_file() => return Err(format!("{} is not a file", file.display())),
+        Ok(m) if m.permissions().readonly() => {
+            return Err(format!("{} is read-only", file.display()));
+        }
+        Ok(m) => (
+            std::fs::canonicalize(file).map_err(|e| cannot(file, e))?,
+            Some(m.permissions()),
+        ),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (file.to_path_buf(), None),
+        Err(e) => return Err(cannot(file, e)),
+    };
+    if let Some(keep) = &keep {
         let mut bak = file.to_path_buf().into_os_string();
         bak.push(".bak");
         let bak = PathBuf::from(bak);
-        if bak.exists() {
-            return Err(format!("{} exists; move it away first", bak.display()));
-        }
-        std::fs::write(&bak, existing)
-            .map_err(|e| format!("cannot write {}: {e}", bak.display()))?;
+        let exists = || format!("{} exists; move it away first", bak.display());
+        write_new(&bak, existing, Some(keep)).map_err(|e| match e.kind() {
+            std::io::ErrorKind::AlreadyExists => exists(),
+            _ => cannot(&bak, e),
+        })?;
     }
-    std::fs::write(file, text).map_err(|e| format!("cannot write {}: {e}", file.display()))
+    replace(&target, text, keep.as_ref()).map_err(|e| cannot(file, e))
+}
+
+/// Create `path` (never over an existing one), with `keep`'s permissions, and flush it. A failed write
+/// removes what it created.
+fn write_new(path: &Path, text: &str, keep: Option<&std::fs::Permissions>) -> std::io::Result<()> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    // Not readable by others, even for the moment before `keep` is applied.
+    #[cfg(unix)]
+    if keep.is_some() {
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    }
+    let mut f = options.open(path)?;
+    let written = (|| {
+        f.write_all(text.as_bytes())?;
+        if let Some(p) = keep {
+            f.set_permissions(p.clone())?;
+        }
+        f.sync_all()
+    })();
+    if written.is_err() {
+        drop(f);
+        let _ = std::fs::remove_file(path);
+    }
+    written
+}
+
+fn replace(target: &Path, text: &str, keep: Option<&std::fs::Permissions>) -> std::io::Result<()> {
+    static SEQUENCE: AtomicU64 = AtomicU64::new(0);
+    let mut name = std::ffi::OsString::from(".");
+    name.push(target.file_name().unwrap_or_default());
+    name.push(format!(
+        ".{}.{}.tmp",
+        std::process::id(),
+        SEQUENCE.fetch_add(1, Ordering::Relaxed)
+    ));
+    let temporary = target.with_file_name(name);
+    write_new(&temporary, text, keep)?;
+    let renamed = std::fs::rename(&temporary, target);
+    if renamed.is_err() {
+        let _ = std::fs::remove_file(&temporary);
+    }
+    renamed
 }
 
 impl Confirmed {

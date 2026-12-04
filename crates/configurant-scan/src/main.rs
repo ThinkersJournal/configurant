@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! `configurant-scan <schema> --root <dir>`: list the environment variables a Rust project reads that its
 //! schema does not declare. Read-only unless `--accept` is given with `--write`.
+#![forbid(unsafe_code)]
 
 use std::path::PathBuf;
 use std::process::ExitCode;

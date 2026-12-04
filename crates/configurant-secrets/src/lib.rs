@@ -5,6 +5,7 @@
 //! A source cannot put text in an error (it returns a [`SourceFailure`] kind), and a [`SecretValue`] shows
 //! nothing through `Debug`; the environment is consulted first and a source is not asked for a key the
 //! environment already sets.
+#![forbid(unsafe_code)]
 
 mod file;
 
