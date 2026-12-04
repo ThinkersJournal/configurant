@@ -1,0 +1,76 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+# Fresh-eyes README trial
+
+- **Date:** 2026-12-04.
+- **Who:** a new subagent, model pinned to Sonnet, with no earlier work on this repository. **Limit:** it ran under the
+  same agent harness on the same machine, which can load this project's agent instructions (a few lines saying what
+  ConfigurAnt is) into a subagent. It was told to read nothing under the projects folder, the repository, its web
+  pages, docs.rs or the library source, and reports that it did not; that was not independently checked.
+- **Given:** `README.md` at 69247c4 (0.8.14), a two-variable Rust program and a five-setting Python program, both
+  written for the trial. Crates came from crates.io.
+- **Substitutions:** listed in the report. Local paths are redacted as `<trial>`; nothing else is changed.
+
+## After the trial
+
+README text only (and the one comment in `examples/quickstart.rs`, which must match the README):
+
+- Report 1, 2: the layering comment was wrong. Fixed; new section "In your own project" shows `.env`, `.cli`, `.file`.
+- Report 3 to 7: the new section shows a schema file, the types, the flag form, the file form and `explain`.
+- Report 8, 9, 10: the README now says the examples are not in the crate, that the scanner is a separate install,
+  and how to run it. It also says a proposal is not marked `required`.
+
+The new section's schema, file and loader code were built and run from the README's own text against this branch.
+No second stranger has read the new text. Code gaps are ROADMAP rows 42 to 45.
+
+## The report, as returned
+
+**ConfigurAnt fresh-user test: all four tasks succeeded, but tasks 2 and 3 needed guesses the README does not cover.**
+
+**Results**
+1. **Quickstart: works as written.** `cargo add configurant`, pasted the snippet, `cargo run`: exit 0, no program output, as described. The only addition was `[workspace]` in the new project's Cargo.toml, to isolate it.
+2. **rustapp: succeeded.**
+   - Observed: default 8000; `app.toml` gave 8100; `APP_PORT` gave 8200; `--port 8300` and `--port=8301` won over both.
+   - `explain` listed every layer, marked the winner `<- used`, and showed the token as `<redacted>`.
+   - The program never printed the token, including when it was passed as `--api-token <value>` or placed in the file; both were rejected. The one match in my log was my own echo of that command line.
+   - Bad int, misspelled flag and misspelled file key gave clear errors, with a suggestion for the misspellings.
+3. **pyapp: succeeded.** `configurant-scan` proposed APP_HOST, APP_PORT, APP_DEBUG and DB_PASSWORD (marked secret). After `--accept ... --write`, `check`, `describe`, `explain`, `project` and `json-schema` all worked.
+4. **CLI: succeeded with my own schemas.** `check`, `describe`, `migrate` (including `--write`), `json-schema`, `project` (env, wrangler, compose, `--from-env`), `explain`, `keys` (clean and unknown-key cases) and the `deserialize` snippet all worked. `migrate` was only a 1 -> 1 no-op, so a real migration is untested.
+
+**README problems (most serious first)**
+1. **"`let c = Loader::new(&schema).build().unwrap(); // default < file < env < command line`"** and "a `--flag`, an environment variable or a config file would change it" are wrong or badly misleading. With exactly that code, `APP_PORT=9001` and `--port 9002` both still printed 8000. Each layer must be added explicitly: `.file(name, text)`, `.env(BTreeMap<String,String>)`, `.cli(Vec<String>)`.
+2. **Those three methods are not in the README at all.** I found them from compiler errors. `.file()` takes the text, not a path, so the app reads the file and handles "not found" itself. `.cli()` worked with argv minus the program name (`skip(1)`); I had to guess that. `flags`, `command_line`, `argv`, `cli_args` and `arguments` do not exist. The compiler errors showed me the signature lines from the crate source; I did not open any source file.
+3. **No standalone schema file example.** The only example is the inline `value = [{...}]`. The location of the file, the use of `include_str!`, and the `[[value]]` form (learned from scan output) were guesses.
+4. **The `type` choices are not listed.** I got them from an error: string, int, float, bool, path, enum, list, table, map.
+5. **The `flag` format is not stated.** `flag = "port"` gave ``configurant: rustapp/configurant.toml: flag `port` must look like `--name` ``. It is also not stated whether a value without `flag` gets one automatically; `describe` shows `(no flag)`.
+6. **The config file format is never shown** (file name, `[server]` / `port = ...` nesting, `config_version`). I guessed nested TOML and it worked.
+7. **`explain` in an application is not shown.** I guessed `c.explain(key) -> Result<Explanation, _>` and that it prints with `{}`. I wrote my own `explain` subcommand and stripped it from argv before `.cli()`.
+8. **"`configurant check examples/configurant.toml`"** fails for a crates.io user: `cannot read examples/configurant.toml: The system cannot find the path specified. (os error 3)`. The examples exist only in the repository. The `DEMO_PORT=9000 ... server.port -- --port 9100` line depends on that unseen file too.
+9. **`cargo install configurant` does not install the scanner.** "the other crates are ... `configurant-scan`" does not say it needs its own `cargo install`.
+10. **`configurant-scan` has no usage instructions**; the README only says it "proposes values".
+    - It requires an existing schema (`cannot read pyapp/configurant.toml ... (os error 2)`). I guessed a minimal one containing only the `project` line.
+    - It requires a language server that the README never mentions: ``language server `pyright-langserver`: ... Failed to spawn process: program not found``.
+    - On Windows the default name still was not found with the npm `.cmd` shim's folder on PATH.
+    - `--server <full path to pyright-langserver.cmd>` alone gave `LSP error: Request timed out after 120000ms`. It worked only after adding `--server-arg=--stdio`. Neither the README nor `--help` says this.
+
+**Smaller observations**
+- `DB_PASSWORD` is mandatory in Python (`os.environ[...]`), but the scanned schema has no `required = true`, and `check`, `explain` and `project` ran without complaint about it.
+- Scanned descriptions are placeholders ("read from the environment as ..."), and no flags are proposed.
+- The README does not explain `required`, `source` or `provider` and other fields it lists, or how secret values are typed (I used `type = "string"` and `c.get::<String>`).
+- "(secrets are enforced) never read from a file or a flag" held in my tests.
+
+**Substitutions**
+- My `rustapp/configurant.toml` and `pyapp/configurant.toml` in place of `examples/configurant.toml`.
+- `rustapp/app.toml` as the config file.
+- `APP_PORT` in place of `DEMO_PORT`.
+- Pyright installed locally with npm into `pyls/` (an npm package, not a crate, needed by the scanner).
+- Fake token values only.
+
+**Not tried:** `configurant-tui`, `configurant-gui`, `configurant-secrets` / `source`, the `persistant` feature, `keycheck` from `build.rs`, and the linked docs (off limits).
+
+**Versions**
+- `configurant` library: 0.8.13 in `quick`, 0.8.14 in `rustapp` (resolution changed during the session).
+- `configurant` and `configurant-scan` binaries: 0.8.13.
+- serde 1.0.229, pyright 1.1.414, cargo and rustc 1.100.1, Python 3.15.2.
+- Installing both binaries warned that `pin-project-lite 0.2.17` in their Cargo.lock is yanked.
+
+**Environment:** plain cargo linked fine, so `cg.ps1` was not used (I only printed it). `CARGO_TARGET_DIR` and `--root` stayed inside `<trial>`, with `CARGO_BUILD_JOBS=2`. Cargo's usual shared registry cache was used. Nothing under the projects folder was read.

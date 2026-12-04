@@ -69,6 +69,16 @@ redaction with leak tests, `explain`, migrations, five front ends, CI on Linux a
 | 40 | `#![forbid(unsafe_code)]` in every library crate | no `unsafe` found in the sources, and nothing forbids it | done (this branch) |
 | 41 | macOS in CI | the matrix is Linux and Windows | done (this branch): `build-test (macos-latest)` |
 
+
+## Fresh-eyes trial 2026-12-04 (`docs/FRESH-EYES-TRIAL.md`)
+
+| # | Gap | Evidence | State |
+|---|---|---|---|
+| 42 | A partial scan says how many calls were unresolved, not where | scan of the lanes' Python tooling: 8 candidates, 7 proposed, 1 unnamed | open, by 2026-12-18 |
+| 43 | `--server` drops the default `--stdio` and the scan times out; the default server name does not find npm's `.cmd` shim on Windows | trial item 10 | open, by 2026-12-18 |
+| 44 | A scanned `os.environ["X"]` is not proposed as `required` | trial, smaller observations | open, by 2027-01-08 |
+| 45 | The README's "In your own project" code is not built in CI, so it can go stale | checked by hand only | open, by 2027-01-08 |
+
 Order (PM task 2026-12-04): 34, 40, 10, 12, 24, 8, then 39, 38, 35, 37, 36, 41.
 
 Rows needing a CireSnave call: none open (8 first looks for a way that needs no person). Rows needing a PM call: none open.
