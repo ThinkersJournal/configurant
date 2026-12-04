@@ -72,11 +72,14 @@ pub fn parse_endpoint(text: &str, spec: &EndpointSpec) -> Result<Endpoint, Strin
 /// One end of a transfer: a backend id and where to open it. `Debug` shows the id and the *kind* of
 /// endpoint only, never a path or URL.
 pub struct TransferEnd {
+    /// The backend's registry id.
     pub id: String,
+    /// Where it opens from; may hold a secret.
     pub endpoint: Endpoint,
 }
 
 impl TransferEnd {
+    /// Pair a backend id with its endpoint.
     pub fn new(id: &str, endpoint: Endpoint) -> Self {
         TransferEnd {
             id: id.to_owned(),
@@ -127,12 +130,14 @@ impl Default for TransferOptions {
 }
 
 impl TransferOptions {
+    /// Set [`Self::allow_existing`](field@Self::allow_existing).
     #[must_use]
     pub fn allow_existing(mut self, yes: bool) -> Self {
         self.allow_existing = yes;
         self
     }
 
+    /// Set the page size; 0 is raised to 1.
     #[must_use]
     pub fn page_size(mut self, n: usize) -> Self {
         self.page_size = n.max(1);
@@ -162,7 +167,9 @@ pub enum TransferPhase {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct TransferProgress {
+    /// Which pass is running.
     pub phase: TransferPhase,
+    /// Records handled so far in this phase.
     pub done: u64,
     /// The source's record count when the transfer began, if [`TransferOptions::count_first`] asked for it.
     pub total: Option<u64>,
@@ -188,6 +195,7 @@ impl fmt::Display for TransferProgress {
 pub struct ProgressCell(Arc<Mutex<Option<TransferProgress>>>);
 
 impl ProgressCell {
+    /// An empty cell.
     pub fn new() -> Self {
         Self::default()
     }
@@ -235,38 +243,63 @@ impl fmt::Display for TransferReport {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum TransferError {
+    /// The needs are not valid capability ids.
     #[error("the project's needs cannot be turned into a backend gate: {0}")]
     Needs(PersistantError),
+    /// Holds the id both ends named.
     #[error(
         "the source and the target are both backend `{0}`; a transfer needs two different backends"
     )]
     SameBackend(String),
+    /// A backend could not be opened.
     #[error("could not open the {side}: {reason}")]
-    Open { side: &'static str, reason: String },
+    Open {
+        /// `source` or `target`.
+        side: &'static str,
+        /// The backend's message with endpoint secrets hidden.
+        reason: String,
+    },
+    /// Refused because the target has records and `allow_existing` is off.
     #[error(
         "the target already holds records; nothing was copied (allow_existing keeps what is there)"
     )]
     TargetNotEmpty,
+    /// A backend lacks an operation.
     #[error(
         "the {side} backend does not support `{op}`, which the copy needs; nothing was changed"
     )]
-    Unsupported { side: &'static str, op: String },
+    Unsupported {
+        /// `source` or `target`.
+        side: &'static str,
+        /// The missing operation.
+        op: String,
+    },
+    /// A backend operation failed.
     #[error("the {side} backend failed during `{op}`: {reason}")]
     Backend {
+        /// `source` or `target`.
         side: &'static str,
+        /// The operation that failed.
         op: &'static str,
+        /// The backend's message with endpoint secrets hidden.
         reason: String,
     },
+    /// The read-back after copying disagreed with the source.
     #[error(
         "the copy does not match the source: {missing} missing, {differing} different, {extra} extra \
          (first keys: {sample:?}); the source is untouched"
     )]
     Mismatch {
+        /// Source records absent from the target.
         missing: usize,
+        /// Records whose value differs.
         differing: usize,
+        /// Records in the target that the source lacks.
         extra: usize,
+        /// Some of the keys concerned.
         sample: Vec<String>,
     },
+    /// Holds why the blocking runtime could not be built.
     #[error("could not start the runtime: {0}")]
     Runtime(String),
 }
@@ -589,6 +622,7 @@ pub struct TransferJob {
 
 #[cfg(feature = "persistant-blocking")]
 impl TransferJob {
+    /// Gather everything one transfer needs; no progress cell yet.
     pub fn new(
         module: PersistantModule,
         from: TransferEnd,
@@ -613,10 +647,12 @@ impl TransferJob {
         self
     }
 
+    /// The source backend's id.
     pub fn from_id(&self) -> &str {
         &self.from.id
     }
 
+    /// The target backend's id.
     pub fn to_id(&self) -> &str {
         &self.to.id
     }

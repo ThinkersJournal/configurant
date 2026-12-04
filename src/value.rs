@@ -12,12 +12,19 @@ use serde::Deserialize;
 #[serde(rename_all = "lowercase")]
 #[non_exhaustive]
 pub enum ValueType {
+    /// Text.
     String,
+    /// A signed 64-bit integer.
     Int,
+    /// A floating-point number.
     Float,
+    /// `true` or `false`.
     Bool,
+    /// A file system path.
     Path,
+    /// One of the declared `choices`.
     Enum,
+    /// A list of strings.
     List,
     /// An array of tables (`[[name]]`); declared with `[[table]]`, never as a `[[value]]`.
     Table,
@@ -26,6 +33,7 @@ pub enum ValueType {
 }
 
 impl ValueType {
+    /// The type's lower-case name, as a schema writes it.
     pub fn name(self) -> &'static str {
         match self {
             ValueType::String => "string",
@@ -48,11 +56,17 @@ pub type Row = BTreeMap<String, Value>;
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum Value {
+    /// Text.
     String(String),
+    /// A signed 64-bit integer.
     Int(i64),
+    /// A floating-point number.
     Float(f64),
+    /// `true` or `false`.
     Bool(bool),
+    /// A file system path, not checked for existence.
     Path(PathBuf),
+    /// The chosen string; membership in `choices` is checked separately.
     Enum(String),
     /// A list of strings; from text it is comma-separated (`\,` is a literal comma, `\\` a backslash).
     List(Vec<String>),
@@ -80,6 +94,7 @@ fn split_list(text: &str) -> Vec<String> {
 }
 
 impl Value {
+    /// Which type this value is.
     pub fn type_of(&self) -> ValueType {
         match self {
             Value::String(_) => ValueType::String,

@@ -4,6 +4,7 @@
 //! validates them with named errors, and explains where each value came from. It generates no
 //! code, and a value marked `secret` is never printed. See `README.md` and `docs/DESIGN.md`.
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 pub mod config;
 pub mod edit;

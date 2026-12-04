@@ -6,6 +6,7 @@
 //! nothing through `Debug`; the environment is consulted first and a source is not asked for a key the
 //! environment already sets.
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 mod file;
 
@@ -26,6 +27,7 @@ pub const SOURCE_INTERFACE_VERSION: u32 = 1;
 pub struct SecretValue(Zeroizing<String>);
 
 impl SecretValue {
+    /// Wrap secret text a source has fetched.
     pub fn new(text: impl Into<String>) -> Self {
         SecretValue(Zeroizing::new(text.into()))
     }
@@ -46,8 +48,11 @@ impl fmt::Debug for SecretValue {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum SourceFailure {
+    /// The source has no secret by that reference.
     NotFound,
+    /// The source refused access, or will not accept the reference.
     Denied,
+    /// The source could not be contacted or did not answer properly.
     Unreachable,
     /// The source found something, but it is not usable (too large, not text).
     Invalid,
@@ -72,6 +77,7 @@ pub trait SecretSource: Send + Sync {
     /// The name a schema's `source = "<name>:<reference>"` refers to.
     fn name(&self) -> &str;
 
+    /// The version this source was written against; registration needs it to match.
     fn interface_version(&self) -> u32 {
         SOURCE_INTERFACE_VERSION
     }
@@ -90,12 +96,17 @@ pub trait SecretSource: Send + Sync {
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum SourcesError {
+    /// The source speaks another interface version.
     #[error("source `{source_name}` speaks interface version {got}; this crate speaks {want}")]
     InterfaceMismatch {
+        /// The refused source's name.
         source_name: String,
+        /// The version it reports.
         got: u32,
+        /// The version this crate accepts.
         want: u32,
     },
+    /// Holds the name that is already registered.
     #[error("a source named `{0}` is already registered")]
     Duplicate(String),
 }
@@ -107,10 +118,12 @@ pub struct Sources {
 }
 
 impl Sources {
+    /// An empty registry.
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// Add a source under its name; refuses a duplicate name or another interface version.
     pub fn register(&mut self, source: Box<dyn SecretSource>) -> Result<(), SourcesError> {
         let name = source.name().to_owned();
         if source.interface_version() != SOURCE_INTERFACE_VERSION {
@@ -144,29 +157,46 @@ impl Sources {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum ResolveError {
+    /// A secret names a source that was not registered.
     #[error(
         "`{key}` names a source that is not registered: `{source_name}` (registered: {registered})"
     )]
     UnknownSource {
+        /// The secret's key.
         key: String,
+        /// The source it names.
         source_name: String,
+        /// The names that are registered, or `none`.
         registered: String,
     },
+    /// The `source` text is not two non-empty parts around a `:`.
     #[error("`source` of `{key}` must look like `<source>:<reference>`")]
-    BadSource { key: String },
+    BadSource {
+        /// The secret's key.
+        key: String,
+    },
+    /// The source says the reference is malformed.
     #[error("`{key}` has a reference `{reference}` that source `{source_name}` does not accept")]
     BadReference {
+        /// The secret's key.
         key: String,
+        /// The source asked.
         source_name: String,
+        /// The refused reference (a name, not the secret).
         reference: String,
     },
+    /// A fetch failed or timed out.
     #[error(
         "secret source `{source_name}` could not supply `{key}` (reference `{reference}`): {kind}"
     )]
     Failed {
+        /// The secret's key.
         key: String,
+        /// The source asked.
         source_name: String,
+        /// The reference asked for.
         reference: String,
+        /// The kind of failure.
         kind: SourceFailure,
     },
 }
@@ -194,10 +224,12 @@ impl std::error::Error for ResolveErrors {}
 pub struct Resolved(BTreeMap<String, SecretValue>);
 
 impl Resolved {
+    /// Keys of the fetched secrets, sorted.
     pub fn keys(&self) -> impl Iterator<Item = &str> {
         self.0.keys().map(String::as_str)
     }
 
+    /// True when nothing was fetched.
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }

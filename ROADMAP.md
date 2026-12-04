@@ -62,7 +62,7 @@ redaction with leak tests, `explain`, migrations, five front ends, CI on Linux a
 |---|---|---|---|
 | 34 | Saving a config file is not atomic: a crash or full disk mid-write leaves a truncated file | `save_with_backup` and `migrate --write` call `std::fs::write` on the target | done (this branch) |
 | 35 | A user guide: loading a file and the environment, what each error means, CLI exit codes | the README hello-world loads schema defaults only; no error reference | done (this branch): `docs/GUIDE.md`, its program run by `tests/guide_example.rs` |
-| 36 | Every public item documented, enforced by `missing_docs` | text count: about 72 of 372 `pub` items have no doc comment (not compiler-checked) | done on `lane/missing-docs`, its own PR after this one (diff size) |
+| 36 | Every public item documented, enforced by `missing_docs` | text count: about 72 of 372 `pub` items have no doc comment (not compiler-checked) | done (this branch): `#![warn(missing_docs)]` in every library crate |
 | 37 | Upgrade guide and compatibility promise | breaking changes are only inside `CHANGELOG.md` | done (this branch): `docs/UPGRADING.md` |
 | 38 | Threat note: untrusted schema or config file, module trust, `Plan` execution, same-user limit | `SECURITY.md` lists scope only | done (this branch): `docs/THREAT-MODEL.md` |
 | 39 | Malformed and hostile input never panics (schema, config file, migrations, env text), with size and depth bounds | no property or fuzz test in any manifest | done (this branch): `tests/known_bad_hostile.rs`, 1 MiB text bound |

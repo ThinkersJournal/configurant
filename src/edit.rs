@@ -28,8 +28,11 @@ use redactant::PLACEHOLDER as REDACTED;
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Field {
+    /// Dotted key in the schema.
     pub key: String,
+    /// The type the schema gives it.
     pub ty: ValueType,
+    /// The schema's description.
     pub description: String,
     /// The question to ask for this value: the schema's `prompt`, else the description.
     pub prompt: String,
@@ -41,10 +44,13 @@ pub struct Field {
     pub section: String,
     /// A form may fold it away until asked.
     pub advanced: bool,
+    /// Marked secret in the schema.
     pub secret: bool,
     /// The `<source>:<reference>` a secret declares: a name, never the secret.
     pub source: Option<String>,
+    /// Changing it needs a restart.
     pub restart: bool,
+    /// A session may stage a new value; false for a secret.
     pub editable: bool,
     /// The schema's `choices` (empty unless it is an enum). A provider's list is [`Session::choices`].
     pub choices: Vec<String>,
@@ -60,9 +66,11 @@ pub struct Field {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct FileOnly {
+    /// Dotted key of the table or map.
     pub key: String,
     /// `table` or `map`.
     pub kind: &'static str,
+    /// The schema's description.
     pub description: String,
 }
 
@@ -83,6 +91,7 @@ impl fmt::Debug for Session<'_> {
 }
 
 impl<'a> Session<'a> {
+    /// A session with nothing staged; `modules` supplies provider choices, rules and plans.
     pub fn new(config: &'a Config, modules: Option<&'a Modules>) -> Self {
         Session {
             config,
@@ -300,8 +309,11 @@ fn shown(secret: bool, v: &Value) -> String {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Change {
+    /// Dotted key being changed.
     pub key: String,
+    /// The value now in force, as shown; `None` if it is unset.
     pub from: Option<String>,
+    /// The new value, as shown.
     pub to: String,
 }
 
@@ -324,10 +336,12 @@ struct Markers {
 }
 
 impl Review {
+    /// True when no value was staged.
     pub fn is_empty(&self) -> bool {
         self.changes.is_empty()
     }
 
+    /// The staged changes, in schema order.
     pub fn changes(&self) -> &[Change] {
         &self.changes
     }
@@ -366,8 +380,10 @@ pub struct Confirmed {
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum EditError {
+    /// The text is too large or does not parse; holds the parser's message.
     #[error("the file is not valid TOML: {0}")]
     Parse(String),
+    /// Holds the dotted key that could not be written.
     #[error("`{0}` cannot be set: part of its path is not a table in the file")]
     NotATable(String),
 }
@@ -451,6 +467,7 @@ fn replace(target: &Path, text: &str, keep: Option<&std::fs::Permissions>) -> st
 }
 
 impl Confirmed {
+    /// The confirmed changes, in schema order.
     pub fn changes(&self) -> &[Change] {
         &self.changes
     }
