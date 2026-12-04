@@ -47,9 +47,23 @@ description of them, not a native control, and some platform behaviours such as 
 navigation announcements and IME composition are less complete than in a native toolkit); a list that holds
 the arrows at its ends (Up and Down move between the value rows as Tab does, the detail pane follows the focused
 row, and Down from the last row goes on to the controls below); high-contrast and system font scaling follow egui's
-theme and `pixels_per_point`, not the operating system's setting. Screen-reader behaviour has been tested here
-only at the accessibility-tree level, not with a running screen reader: that is the next thing to check by hand
-before calling the window accessible in practice.
+theme and `pixels_per_point`, not the operating system's setting. 
+
+## Checked with a real screen reader
+
+The CI job `screen-reader` (`.github/nvda/check.ps1`) starts NVDA 2026.3.2 on a Windows runner, drives the window
+by keyboard and checks what NVDA says: the window title, each row (a secret as `<redacted>`), the buttons, the edit
+box and its label, a refused value's error, the review's changes, the confirm button and the written result; and
+that the secret's value is never spoken. NVDA comes from NV Access, pinned by SHA-256, with its silent synthesizer,
+which logs each utterance as text. The runner has no OpenGL 2.0, so the job builds `--features wgpu`; the
+accessibility tree is the same with either renderer.
+
+The first run found that the review screen was silent (NVDA said only the window title), which the tree-level tests
+could not see. Screens with nothing to type into (review, schema review, write-without-copying, result) now put focus
+on a summary of their text.
+
+Not covered: Narrator, VoiceOver and Orca; the transfer and scan screens under NVDA; and how pleasant the speech is
+to a person who uses a screen reader daily.
 
 ## Out of scope for this row
 

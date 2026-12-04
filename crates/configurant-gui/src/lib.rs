@@ -116,6 +116,8 @@ pub struct App<'a> {
     mode: Mode,
     message: Option<String>,
     focus_input: bool,
+    /// The screen just changed to one with a summary: focus it, so a screen reader reads it.
+    focus_summary: bool,
     setup: Option<TransferSetup>,
     report: Option<String>,
     skipped_copy: bool,
@@ -136,6 +138,7 @@ impl<'a> App<'a> {
             mode: Mode::List,
             message: None,
             focus_input: false,
+            focus_summary: false,
             setup: None,
             report: None,
             skipped_copy: false,
@@ -265,6 +268,7 @@ impl<'a> App<'a> {
                     });
                 }
                 self.mode = Mode::Done(lines);
+                self.focus_summary = true;
             }
         }
     }
@@ -368,6 +372,7 @@ impl<'a> App<'a> {
                 } else {
                     self.message = None;
                     self.mode = Mode::Review(review);
+                    self.focus_summary = true;
                 }
             }
             Act::Confirm => {
@@ -403,6 +408,7 @@ impl<'a> App<'a> {
             Act::AskSkip => {
                 if let Mode::Endpoints(ask) = std::mem::replace(&mut self.mode, Mode::List) {
                     self.mode = Mode::SkipCopy(ask);
+                    self.focus_summary = true;
                 }
             }
             Act::SkipBack => {
@@ -476,6 +482,7 @@ impl<'a> App<'a> {
                         new_text,
                         envs,
                     }));
+                    self.focus_summary = true;
                 }
             }
             Err(e) => self.message = Some(e.to_string()),
@@ -670,17 +677,24 @@ impl<'a> App<'a> {
             return act;
         };
         ui.heading("Review the schema change");
-        ui.label("The schema is not changed until you confirm.");
-        let lines = r.pick.lines();
-        for (l, c) in lines.iter().zip(&r.pick.checked) {
+        let mut text = vec!["The schema is not changed until you confirm.".to_owned()];
+        for (l, c) in r.pick.lines().iter().zip(&r.pick.checked) {
             if *c {
-                ui.label(format!("add {l}"));
+                text.push(format!("add {l}"));
             }
         }
         if let Some(s) = &self.scan {
             let p = s.schema_path.display();
-            ui.label(format!("{p} is saved to {p}.bak first, then rewritten."));
+            text.push(format!("{p} is saved to {p}.bak first, then rewritten."));
         }
+        summary(
+            ui,
+            &mut self.focus_summary,
+            text.join(
+                "
+",
+            ),
+        );
         self.message_ui(ui);
         ui.horizontal(|ui| {
             if ui.button("Write the schema").clicked() {
@@ -750,9 +764,9 @@ impl<'a> App<'a> {
             return act;
         };
         ui.heading("Review");
-        ui.label("Nothing is written until you confirm.");
+        let mut lines = vec!["Nothing is written until you confirm.".to_owned()];
         for c in r.changes() {
-            ui.label(format!(
+            lines.push(format!(
                 "{}: {} -> {}",
                 c.key,
                 c.from.as_deref().unwrap_or("<unset>"),
@@ -760,21 +774,32 @@ impl<'a> App<'a> {
             ));
         }
         if !r.restart_needed().is_empty() {
-            ui.label(format!(
+            lines.push(format!(
                 "Restart needed for: {}",
                 r.restart_needed().join(", ")
             ));
         }
         if !r.plan().actions.is_empty() {
-            ui.label(if self.setup.is_some() {
-                "Plan (a data transfer runs first, then the file is written):"
-            } else {
-                "Plan (shown, not run by this front end):"
-            });
+            lines.push(
+                if self.setup.is_some() {
+                    "Plan (a data transfer runs first, then the file is written):"
+                } else {
+                    "Plan (shown, not run by this front end):"
+                }
+                .to_owned(),
+            );
             for a in &r.plan().actions {
-                ui.label(format!("- {}", a.description));
+                lines.push(format!("- {}", a.description));
             }
         }
+        summary(
+            ui,
+            &mut self.focus_summary,
+            lines.join(
+                "
+",
+            ),
+        );
         ui.horizontal(|ui| {
             if ui.button("Write the file").clicked() {
                 act = Some(Act::Confirm);
@@ -845,11 +870,12 @@ impl<'a> App<'a> {
             return act;
         };
         ui.heading("Write the file WITHOUT copying?");
-        ui.label(format!(
+        let warning = format!(
             "The configuration will name `{to}` while all the stored data stays in `{from}`; `{to}` starts empty.",
             from = ask.ids[0],
             to = ask.ids[1]
-        ));
+        );
+        summary(ui, &mut self.focus_summary, warning);
         ui.horizontal(|ui| {
             if ui.button("Write without copying").clicked() {
                 act = Some(Act::SkipYes);
@@ -887,9 +913,24 @@ impl<'a> App<'a> {
             return None;
         };
         ui.heading("Done");
-        for l in lines {
-            ui.label(l);
-        }
+        summary(
+            ui,
+            &mut self.focus_summary,
+            lines.join(
+                "
+",
+            ),
+        );
         ui.button("Close").clicked().then_some(Act::Quit)
+    }
+}
+
+/// The text of a screen that has nothing to type into (the review, the result), as one focusable label.
+/// It takes focus once when the screen opens, because without a focus change NVDA says only the window
+/// title there. It is not a button: Enter on it does nothing.
+fn summary(ui: &mut egui::Ui, take_focus: &mut bool, text: String) {
+    let r = ui.add(egui::Label::new(text).sense(egui::Sense::focusable_noninteractive()));
+    if std::mem::take(take_focus) {
+        r.request_focus();
     }
 }

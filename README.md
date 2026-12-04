@@ -54,4 +54,6 @@ a key built with `format!` or held in a variable is the same; another type's met
 Status: 0.8.x (pre-1.0; a breaking change moves the second number). Schema, layering, validation, `explain`, serde struct binding, config-file migrations and the module
 interface exist, and the PersistAnt module is behind the `persistant` feature; `configurant-tui` and `configurant-gui` edit a file with review and backup, `configurant-scan` proposes values. Design:
 [docs/DESIGN.md](https://github.com/ThinkersJournal/configurant/blob/main/docs/DESIGN.md); why not figment/config/clap/confy: [docs/PRIOR-ART.md](https://github.com/ThinkersJournal/configurant/blob/main/docs/PRIOR-ART.md).
+Loading a file and the environment, what each error means, and exit codes: [docs/GUIDE.md](https://github.com/ThinkersJournal/configurant/blob/main/docs/GUIDE.md).
+What stays compatible and how to upgrade: [docs/UPGRADING.md](https://github.com/ThinkersJournal/configurant/blob/main/docs/UPGRADING.md).
 Licence: MIT OR Apache-2.0.

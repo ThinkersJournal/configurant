@@ -194,6 +194,9 @@ impl Schema {
 }
 
 fn parse(text: &str) -> Result<DocumentMut, MigrateError> {
+    if let Some(reason) = crate::too_large(text) {
+        return Err(MigrateError::FileParse { reason });
+    }
     text.parse::<DocumentMut>().map_err(|e| {
         // The parser's message, never the offending line: that line may hold a secret.
         let line = e

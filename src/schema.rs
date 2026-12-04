@@ -312,6 +312,8 @@ struct RawFragment {
 #[derive(Debug, PartialEq, thiserror::Error)]
 #[non_exhaustive]
 pub enum SchemaError {
+    #[error("schema is not valid: {0}")]
+    TooLarge(String),
     #[error("schema is not valid: {}", with_suggestion(.0))]
     Parse(#[from] toml::de::Error),
     #[error("schema_version {0} is not supported (this release reads version 1)")]
@@ -507,6 +509,9 @@ impl Schema {
     /// assert_eq!(config.get::<i64>("webhost.port").unwrap(), 9000);
     /// ```
     pub fn parse_with(text: &str, mounts: &[Mount]) -> Result<Schema, SchemaError> {
+        if let Some(reason) = crate::too_large(text) {
+            return Err(SchemaError::TooLarge(reason));
+        }
         let mut raw: Raw = toml::from_str(text)?;
         if raw.project.schema_version != SCHEMA_VERSION {
             return Err(SchemaError::UnsupportedVersion(raw.project.schema_version));
@@ -905,6 +910,12 @@ fn with_suggestion(e: &toml::de::Error) -> String {
 }
 
 fn splice(raw: &mut Raw, m: &Mount) -> Result<(), SchemaError> {
+    if let Some(reason) = crate::too_large(&m.fragment) {
+        return Err(SchemaError::FragmentParse {
+            mount: m.name.clone(),
+            reason,
+        });
+    }
     let frag: RawFragment =
         toml::from_str(&m.fragment).map_err(|e| SchemaError::FragmentParse {
             mount: m.name.clone(),

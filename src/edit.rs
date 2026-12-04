@@ -469,6 +469,9 @@ impl Confirmed {
     /// version an unmarked file is at (`configurant migrate --from N` is how it gets a marker), and a marker
     /// that is already there is never changed.
     pub fn file_text(&self, existing: &str) -> Result<String, EditError> {
+        if let Some(reason) = crate::too_large(existing) {
+            return Err(EditError::Parse(reason));
+        }
         let mut doc: DocumentMut = existing
             .parse()
             .map_err(|e: toml_edit::TomlError| EditError::Parse(e.message().to_owned()))?;

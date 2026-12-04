@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -55,6 +55,26 @@ jobs:
         run: |
           cargo test --workspace --locked --no-fail-fast
           cargo test --workspace --locked --no-fail-fast --all-features
+
+  # A real screen reader (NVDA) reads the real window and the test checks what it says. No person needed.
+  screen-reader:
+    name: screen-reader
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
+        with:
+          toolchain: stable
+
+      # The runner has no OpenGL 2.0, so the window draws with wgpu (Windows' software adapter).
+      - run: cargo build -p configurant-gui --features wgpu --locked
+
+      - name: NVDA reads the window
+        shell: pwsh
+        run: ./.github/nvda/check.ps1
 
   msrv:
     name: msrv

@@ -1,0 +1,140 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index cf3ee5c..4282aef 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -307,9 +307,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "configurant"
+-version = "0.7.2"
++version = "0.8.11"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0d74e0463d2a71f61262b040f5335203bd10f9bcce23635b2da515336918cfe8"
++checksum = "0248083ef23e64303fc23e60d2457fb643e8f0d7f1ad42deb94763f1dce91043"
+ dependencies = [
+  "clap",
+  "redactant",
+diff --git a/Cargo.toml b/Cargo.toml
+index 4fab32d..4897960 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -12,7 +12,7 @@ serde_json = "1.0.154"
+ sha2 = "0.11.1"
+ httpant-client = { version = "0.7.10", features = ["https"] }
+ tokio = { version = "1.54.1", features = ["rt"] }
+-configurant = { version = "0.7.2", optional = true }
++configurant = { version = "0.8.11", optional = true }
+ webservant = { version = "0.4.12", optional = true }
+ x509-parser = { version = "0.18", optional = true }
+ secretant = { version = "0.1.5", optional = true }
+diff --git a/configurant-fragment.toml b/configurant-fragment.toml
+new file mode 100644
+index 0000000..404fe4e
+--- /dev/null
++++ b/configurant-fragment.toml
+@@ -0,0 +1,58 @@
++# SPDX-License-Identifier: MIT OR Apache-2.0
++# WebHostAnt's own options as a ConfigurAnt schema fragment. An application mounts it under a name
++# (`Mount::new("webhost", webhostant::configurant_source::CONFIGURANT_FRAGMENT)`). Nothing here is a
++# secret: API keys and app secrets still arrive through `Secrets`, never through this file.
++
++[fragment]
++name = "webhostant"
++version = "1.0.0"
++summary = "how WebHostAnt deploys and checks the app"
++schema_version = 1
++
++[[value]]
++key = "health.path"
++type = "string"
++default = "/health"
++env = "HEALTH_PATH"
++description = "path that answers when the app is up"
++
++[[value]]
++key = "wait.deadline_secs"
++type = "int"
++min = 1
++default = 600
++env = "WAIT_DEADLINE_SECS"
++description = "stop asking whether the app is up after this many seconds"
++
++[[value]]
++key = "wait.interval_secs"
++type = "int"
++min = 1
++default = 15
++env = "WAIT_INTERVAL_SECS"
++description = "seconds between two health questions"
++
++[[value]]
++key = "cloudflare.project_dir"
++type = "path"
++env = "CLOUDFLARE_PROJECT_DIR"
++description = "folder holding the Worker's wrangler configuration"
++
++[[value]]
++key = "render.workspace_id"
++type = "string"
++env = "RENDER_WORKSPACE_ID"
++description = "Render workspace that owns the service"
++
++[[value]]
++key = "render.image_path"
++type = "string"
++env = "RENDER_IMAGE_PATH"
++description = "container image Render runs"
++
++[[value]]
++key = "render.plan"
++type = "enum"
++choices = ["starter", "starter_plus", "standard", "standard_plus", "pro", "pro_plus", "pro_max", "pro_ultra", "free", "custom"]
++env = "RENDER_PLAN"
++description = "Render plan for the web service"
+diff --git a/src/configurant_source.rs b/src/configurant_source.rs
+index 7714a24..bbe5e26 100644
+--- a/src/configurant_source.rs
++++ b/src/configurant_source.rs
+@@ -16,6 +16,10 @@ use configurant::{Config as Resolved, Value, ValueDef};
+ 
+ use crate::{AppManifest, Config, Error};
+ 
++/// WebHostAnt's own options as a ConfigurAnt schema fragment: mount it with
++/// `Schema::parse_with(text, &[Mount::new("webhost", CONFIGURANT_FRAGMENT)])` and read `webhost.*` from the loaded configuration.
++pub const CONFIGURANT_FRAGMENT: &str = include_str!("../configurant-fragment.toml");
++
+ /// The schema entry for a manifest name: by `env` first, then by `key`.
+ fn find<'a>(resolved: &'a Resolved, name: &str) -> Option<&'a ValueDef> {
+     let values = resolved.schema().values();
+@@ -146,6 +150,31 @@ value = [
+         ));
+     }
+ 
++    #[test]
++    fn the_fragment_mounts_and_its_defaults_are_the_ones_the_code_uses() {
++        let app = "project = { name = \"app\", version = \"1\", summary = \"demo\", schema_version = 1 }";
++        let mount = configurant::Mount::new("webhost", CONFIGURANT_FRAGMENT);
++        let schema = Schema::parse_with(app, &[mount]).unwrap();
++        let c = Loader::new(&schema).build().unwrap();
++        let wait = crate::WaitPolicy::default();
++        assert_eq!(
++            c.get::<String>("webhost.health.path").unwrap(),
++            AppManifest::new("a").health_path()
++        );
++        assert_eq!(
++            c.get::<i64>("webhost.wait.deadline_secs").unwrap(),
++            wait.deadline.as_secs() as i64
++        );
++        assert_eq!(
++            c.get::<i64>("webhost.wait.interval_secs").unwrap(),
++            wait.interval.as_secs() as i64
++        );
++        assert_eq!(
++            schema.get("webhost.render.plan").unwrap().choices,
++            crate::render::WEB_SERVICE_PLANS
++        );
++    }
++
+     #[test]
+     fn an_undefined_setting_is_an_error() {
+         let r = resolved(&[]);

@@ -13,6 +13,7 @@ Write one fragment per change instead, `changelog.d/<topic>.md`:
 - The PM allocates the number and the gate runs `python tools/stamp-version.py <version>` (add `--dry-run` to preview):
   it sets every crate version that equals the project's current one, the matching `Cargo.lock` entries, writes one entry
   above the newest CHANGELOG entry from all fragments, and deletes them.
+- A breaking change also adds its row to `docs/UPGRADING.md`.
 - Exactly one fragment per PR. Two PRs never touch the same line, so stacked and parallel PRs stop conflicting on version
   lines.
 - Pins written as `=X.Y.Z` in other files (README install lines): list the file in `tools/stamp-extra.txt`, one path per line.
