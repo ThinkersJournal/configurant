@@ -7,6 +7,7 @@
 //! A secret is never in this crate's memory: `Session::fields` hands over `<redacted>`, so there is
 //! nothing to render unmasked or to put on the clipboard, and no text box is ever opened for one.
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 use std::collections::BTreeMap;
 
@@ -26,7 +27,9 @@ pub use scan_ui::{ScanJob, ScanSetup};
 /// What the caller must do after a frame.
 #[derive(Debug)]
 pub enum Effect {
+    /// Nothing; carry on.
     None,
+    /// Close the front end.
     Quit,
     /// The user confirmed: write `Confirmed::file_text` and report the result with [`App::wrote`].
     Write(Confirmed),
@@ -46,8 +49,11 @@ pub enum Effect {
 /// What running a data transfer needs from the caller: the PersistAnt module (a clone of the registered
 /// one), the project's needs, and endpoint answers given up front (`id` -> `path` or `env:NAME`).
 pub struct TransferSetup {
+    /// The registered PersistAnt module, cloned, which runs the copy.
     pub module: PersistantModule,
+    /// What the target backend must meet.
     pub needs: Needs,
+    /// Endpoint answers by backend id, so those need not be typed.
     pub endpoints: BTreeMap<String, String>,
 }
 
@@ -108,6 +114,7 @@ enum Act {
     WriteSchema,
 }
 
+/// The graphical application: it holds the editing session and what is on screen.
 pub struct App<'a> {
     session: Session<'a>,
     fields: Vec<Field>,
@@ -128,6 +135,7 @@ pub struct App<'a> {
 }
 
 impl<'a> App<'a> {
+    /// A front end over `session`, starting at the value list, with no data transfer offered.
     pub fn new(session: Session<'a>) -> Self {
         let fields = session.fields();
         App {

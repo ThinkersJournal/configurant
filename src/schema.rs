@@ -18,10 +18,14 @@ pub const SCHEMA_VERSION: u32 = 1;
 #[serde(deny_unknown_fields)]
 #[non_exhaustive]
 pub struct Project {
+    /// The program's name, shown by `help`.
     pub name: String,
+    /// The program's version, shown by `help`.
     pub version: String,
+    /// One line about the program, shown by `help`.
     #[serde(default)]
     pub summary: String,
+    /// Schema format version; must equal [`SCHEMA_VERSION`].
     pub schema_version: u32,
     /// Environment variables starting with this that the schema does not declare are errors.
     #[serde(default)]
@@ -40,8 +44,11 @@ fn first_config_version() -> u32 {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Migration {
+    /// The config version the step starts at.
     pub from: u32,
+    /// The config version the step reaches.
     pub to: u32,
+    /// The operations, applied in order (reversed when carrying back).
     #[serde(default)]
     pub ops: Vec<Op>,
 }
@@ -54,16 +61,28 @@ pub struct Migration {
 #[non_exhaustive]
 pub enum Op {
     /// Move the value at dotted key `from` to `to`.
-    Rename { from: String, to: String },
+    Rename {
+        /// The key that holds the value before the step.
+        from: String,
+        /// The key that holds it after.
+        to: String,
+    },
     /// Replace the string value at `key` by `map[value]`. The map must be one-to-one.
     MapValue {
+        /// Dotted key whose string is replaced.
         key: String,
+        /// Old string to new string.
         map: std::collections::BTreeMap<String, String>,
     },
     /// Remove the key `key`, but only while it holds exactly the string `value`; any other value is an
     /// error, so nothing is lost and carrying back writes `key = value` again. A file that never had the
     /// key gains it when carried back.
-    Drop { key: String, value: String },
+    Drop {
+        /// Dotted key to remove.
+        key: String,
+        /// The only value it may be removed with.
+        value: String,
+    },
 }
 
 /// One `[[value]]` entry.
@@ -73,16 +92,22 @@ pub enum Op {
 pub struct ValueDef {
     /// Dotted key, e.g. `storage.backend`.
     pub key: String,
+    /// The value's type.
     #[serde(rename = "type")]
     pub ty: ValueType,
+    /// Used when nothing else sets the value.
     #[serde(default)]
     pub default: Option<toml::Value>,
+    /// Smallest allowed number (inclusive); `int` and `float` only.
     #[serde(default)]
     pub min: Option<Bound>,
+    /// Largest allowed number (inclusive); `int` and `float` only.
     #[serde(default)]
     pub max: Option<Bound>,
+    /// The allowed strings of an `enum`.
     #[serde(default)]
     pub choices: Vec<String>,
+    /// What the value is for.
     pub description: String,
     /// The question a wizard asks for this value, in plain language. Without one the description is asked.
     #[serde(default)]
@@ -104,6 +129,7 @@ pub struct ValueDef {
     /// Never printed; accepted only from the environment (or, later, a secret-source module).
     #[serde(default)]
     pub secret: bool,
+    /// Environment variable that sets it.
     #[serde(default)]
     pub env: Option<String>,
     /// Where else a `secret` may come from: `<source>:<reference>`, e.g. `vault:MYAPP_API_TOKEN`. The
@@ -111,6 +137,7 @@ pub struct ValueDef {
     /// environment still wins.
     #[serde(default)]
     pub source: Option<String>,
+    /// Command-line flag that sets it, written `--name`.
     #[serde(default)]
     pub flag: Option<String>,
     /// Changing it needs a restart (shown by `explain` and `help`).
@@ -138,12 +165,15 @@ pub struct ValueDef {
 pub struct TableDef {
     /// Dotted key of the array, e.g. `mount`.
     pub key: String,
+    /// What the array of tables is for.
     pub description: String,
     /// Loading fails if the file does not set it (an empty array counts as set).
     #[serde(default)]
     pub required: bool,
+    /// Changing it needs a restart.
     #[serde(default)]
     pub restart: bool,
+    /// The fields each row may have.
     #[serde(default, rename = "field")]
     pub fields: Vec<ValueDef>,
     #[serde(skip)]
@@ -170,10 +200,14 @@ impl TableDef {
 pub struct MapDef {
     /// Dotted key of the table, e.g. `job.env`.
     pub key: String,
+    /// The type of every entry: string, int, float, bool or path.
     pub value_type: ValueType,
+    /// What the map is for.
     pub description: String,
+    /// Loading fails if the file does not set it.
     #[serde(default)]
     pub required: bool,
+    /// Changing it needs a restart.
     #[serde(default)]
     pub restart: bool,
 }
@@ -213,9 +247,12 @@ pub(crate) struct MountVersion {
 #[serde(deny_unknown_fields)]
 #[non_exhaustive]
 pub struct When {
+    /// The key whose value the condition reads.
     pub key: String,
+    /// The step is shown when the value is this text.
     #[serde(default)]
     pub equals: Option<String>,
+    /// The step is shown when the value is not this text.
     #[serde(default)]
     pub not_equals: Option<String>,
     /// `true`: the key has a value. `false`: it has none.
@@ -228,13 +265,17 @@ pub struct When {
 #[serde(deny_unknown_fields)]
 #[non_exhaustive]
 pub struct Step {
+    /// The step's unique name, used to save a wizard's position.
     pub id: String,
+    /// The heading shown for the step.
     pub title: String,
     /// Plain sentences shown above the questions.
     #[serde(default)]
     pub intro: String,
+    /// Keys of the values asked in this step.
     #[serde(default)]
     pub keys: Vec<String>,
+    /// If present, the step is shown only while it holds.
     #[serde(default)]
     pub when: Option<When>,
 }
@@ -312,103 +353,206 @@ struct RawFragment {
 #[derive(Debug, PartialEq, thiserror::Error)]
 #[non_exhaustive]
 pub enum SchemaError {
+    /// The text is over [`crate::MAX_TEXT_BYTES`].
     #[error("schema is not valid: {0}")]
     TooLarge(String),
+    /// The text is not TOML or does not have the schema's shape (unknown keys included).
     #[error("schema is not valid: {}", with_suggestion(.0))]
     Parse(#[from] toml::de::Error),
+    /// Holds the `schema_version` found.
     #[error("schema_version {0} is not supported (this release reads version 1)")]
     UnsupportedVersion(u32),
+    /// Holds the malformed key.
     #[error("key `{0}` is not a dotted path of letters, digits, `_` and `-`")]
     BadKey(String),
+    /// Holds the repeated key.
     #[error("key `{0}` is declared twice")]
     DuplicateKey(String),
+    /// Holds the shared environment variable name.
     #[error("env name `{0}` is used by two values")]
     DuplicateEnv(String),
+    /// Holds the shared flag.
     #[error("flag `{0}` is used by two values")]
     DuplicateFlag(String),
+    /// Holds the malformed flag.
     #[error("flag `{0}` must look like `--name`")]
     BadFlag(String),
+    /// One key is also the parent of another.
     #[error("`{a}` is both a value and a table prefix of `{b}`")]
-    KeyConflict { a: String, b: String },
+    KeyConflict {
+        /// The shorter key.
+        a: String,
+        /// The key nested under it.
+        b: String,
+    },
+    /// Holds the secret's key.
     #[error("secret `{0}` may not have a default (a default is printed by help)")]
     SecretWithDefault(String),
+    /// Holds the secret's key.
     #[error("secret `{0}` may not have a command-line flag")]
     SecretWithFlag(String),
+    /// Holds the secret's key.
     #[error("secret `{0}` may not have an example (an example of a secret looks like one)")]
     SecretWithExample(String),
+    /// An example fails the checks a default must pass.
     #[error("example of `{key}`: {reason}")]
-    BadExample { key: String, reason: String },
+    BadExample {
+        /// The value's key.
+        key: String,
+        /// What is wrong with the example.
+        reason: String,
+    },
+    /// Holds the value's key.
     #[error("`{0}` has an empty `section`")]
     EmptySection(String),
+    /// Holds the value's key.
     #[error("`{0}` has an empty `hint`")]
     EmptyHint(String),
+    /// Holds the value's key.
     #[error("`{0}` has an empty `prompt`")]
     EmptyPrompt(String),
+    /// Holds the value's key.
     #[error("`{0}` has a `source` but is not a secret")]
     SourceOnNonSecret(String),
+    /// Holds the secret's key.
     #[error("`source` of `{0}` must look like `<source>:<reference>`")]
     BadSource(String),
+    /// Holds the value's key.
     #[error("`{0}` has an empty `privileged` reason")]
     EmptyPrivileged(String),
+    /// Holds the value's key.
     #[error("`{0}` has `privileged`, which is valid only with `provider = \"ports\"`")]
     PrivilegedWithoutPorts(String),
+    /// Holds the enum's key.
     #[error("enum `{0}` needs a non-empty `choices`")]
     EnumNeedsChoices(String),
+    /// Holds the value's key.
     #[error("`{0}` has `choices` but is not an enum")]
     ChoicesOnNonEnum(String),
+    /// Holds the value's key.
     #[error("`{0}` has min/max but is not an int or float")]
     RangeOnNonNumeric(String),
+    /// Holds the value's key.
     #[error("`{0}` has min greater than max")]
     BadRange(String),
+    /// A default is of the wrong type or breaks its constraints.
     #[error("default of `{key}`: {reason}")]
-    BadDefault { key: String, reason: String },
+    BadDefault {
+        /// The value's key.
+        key: String,
+        /// What is wrong with the default.
+        reason: String,
+    },
+    /// Holds the reserved key.
     #[error("`{0}` is reserved for the configuration file's version and cannot be a value key")]
     ReservedKey(String),
+    /// Holds the key declared with a composite type.
     #[error("`{0}` is a table or a map: declare it with `[[table]]` or `[[map]]`, not `[[value]]`")]
     CompositeValue(String),
+    /// A row field's name is not a single plain name.
     #[error(
         "field `{field}` of table `{table}` must be a single name of letters, digits, `_` and `-`"
     )]
-    BadFieldName { table: String, field: String },
+    BadFieldName {
+        /// The table's key.
+        table: String,
+        /// The field as written.
+        field: String,
+    },
+    /// Two fields of a table share a name.
     #[error("field `{field}` is declared twice in table `{table}`")]
-    DuplicateField { table: String, field: String },
+    DuplicateField {
+        /// The table's key.
+        table: String,
+        /// The repeated field name.
+        field: String,
+    },
+    /// A row field uses an option only a `[[value]]` may have.
     #[error("field `{field}` of table `{table}` has `{option}`, which a row field cannot have")]
     RowFieldOption {
+        /// The table's key.
         table: String,
+        /// The field's name.
         field: String,
+        /// The option that is not allowed.
         option: &'static str,
     },
+    /// Holds the map's key.
     #[error("map `{0}` has a value_type that is not string, int, float, bool or path")]
     BadMapValueType(String),
+    /// Holds the step id.
     #[error("step id `{0}` is empty or not letters, digits, `_` and `-`")]
     BadStepId(String),
+    /// Holds the repeated step id.
     #[error("step `{0}` is declared twice")]
     DuplicateStep(String),
+    /// Holds the step id.
     #[error("step `{0}` has an empty `title`")]
     EmptyStepTitle(String),
+    /// A step lists a key that no `[[value]]` declares.
     #[error("step `{step}` names `{key}`, which is not a value")]
-    StepUnknownKey { step: String, key: String },
+    StepUnknownKey {
+        /// The step id.
+        step: String,
+        /// The unknown key.
+        key: String,
+    },
+    /// Holds the key listed twice.
     #[error("`{0}` is in two steps")]
     StepKeyTwice(String),
+    /// A step's condition is not valid.
     #[error("`when` of step `{step}`: {reason}")]
-    BadWhen { step: String, reason: String },
+    BadWhen {
+        /// The step id.
+        step: String,
+        /// What is wrong with the condition.
+        reason: String,
+    },
+    /// Holds the repeated mount name.
     #[error("mount `{0}` is mounted twice")]
     DuplicateMount(String),
+    /// A mounted fragment is itself refused.
     #[error("fragment mounted as `{mount}` is not valid: {reason}")]
-    FragmentParse { mount: String, reason: String },
+    FragmentParse {
+        /// The mount name.
+        mount: String,
+        /// Why it was refused.
+        reason: String,
+    },
+    /// The application restated more of a mounted value than it may.
     #[error(
         "`{key}` is mounted from a fragment; the application may change only its default and wording: {reason}"
     )]
-    MountOverride { key: String, reason: String },
+    MountOverride {
+        /// The mounted key.
+        key: String,
+        /// What it tried to change.
+        reason: String,
+    },
+    /// The migrations are not the steps 1 to `current`.
     #[error("migrations do not form a chain to config_version {current}: {reason}")]
-    MigrationChain { current: u32, reason: String },
+    MigrationChain {
+        /// The schema's `config_version`.
+        current: u32,
+        /// Where the chain breaks.
+        reason: String,
+    },
+    /// One migration step is not valid.
     #[error("migration {from} -> {to}: {reason}")]
-    BadMigration { from: u32, to: u32, reason: String },
+    BadMigration {
+        /// The step's `from` version.
+        from: u32,
+        /// The step's `to` version.
+        to: u32,
+        /// What is wrong with it.
+        reason: String,
+    },
 }
 
 /// A parsed, self-consistent schema.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Schema {
+    /// The `[project]` table.
     pub project: Project,
     values: Vec<ValueDef>,
     defaults: BTreeMap<String, Value>,
@@ -424,7 +568,9 @@ pub struct Schema {
 #[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
 #[serde(untagged)]
 pub enum Bound {
+    /// A bound written as a whole number.
     Int(i64),
+    /// A bound written with a fraction.
     Float(f64),
 }
 
@@ -482,6 +628,7 @@ pub(crate) enum Violation {
 }
 
 impl Schema {
+    /// Parse and check a schema with no mounted fragments.
     pub fn parse(text: &str) -> Result<Schema, SchemaError> {
         Schema::parse_with(text, &[])
     }
@@ -728,10 +875,12 @@ impl Schema {
         &self.maps
     }
 
+    /// The array of tables declared as `key`, if any.
     pub fn table(&self, key: &str) -> Option<&TableDef> {
         self.tables.iter().find(|t| t.key == key)
     }
 
+    /// The map declared as `key`, if any.
     pub fn map(&self, key: &str) -> Option<&MapDef> {
         self.maps.iter().find(|m| m.key == key)
     }
@@ -760,10 +909,12 @@ impl Schema {
         &self.migrations
     }
 
+    /// The `[[value]]` declared as `key`; tables and maps are not found here.
     pub fn get(&self, key: &str) -> Option<&ValueDef> {
         self.values.iter().find(|d| d.key == key)
     }
 
+    /// The converted default of the value `key`, if it has one.
     pub fn default_of(&self, key: &str) -> Option<&Value> {
         self.defaults.get(key)
     }

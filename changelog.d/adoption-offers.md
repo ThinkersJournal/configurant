@@ -11,3 +11,6 @@ ROADMAP row 38: `docs/THREAT-MODEL.md`.
 ROADMAP row 35: `docs/GUIDE.md` (loading, every load error, exit codes).
 
 ROADMAP row 37: `docs/UPGRADING.md` (compatibility promise and upgrade steps).
+ROADMAP row 36: every public item of the library crates is documented (`missing_docs`).
+
+ROADMAP row 41: CI builds and tests on macOS too.

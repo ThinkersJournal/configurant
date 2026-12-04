@@ -27,18 +27,23 @@ pub const MIN_INTERFACE_VERSION: u32 = 1;
 /// importance); a module defines the meaning of the strings.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Needs {
+    /// Capability names every choice must have.
     pub required: Vec<String>,
+    /// What matters most, most important first.
     pub order: Vec<String>,
 }
 
 /// One selectable value with the reason it is (or is not) a good fit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Choice {
+    /// The text stored as the configuration value.
     pub id: String,
+    /// Why it is, or is not, a good fit.
     pub reason: String,
 }
 
 impl Choice {
+    /// A choice from its id and reason.
     pub fn new(id: &str, reason: &str) -> Self {
         Choice {
             id: id.to_owned(),
@@ -47,26 +52,36 @@ impl Choice {
     }
 }
 
+/// What kind of work one [`Action`] of a plan is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ActionKind {
     /// Information only.
     Note,
     /// Copy data between two ids of the module's choice list.
-    DataTransfer { from: String, to: String },
+    DataTransfer {
+        /// The id data is copied from.
+        from: String,
+        /// The id data is copied to.
+        to: String,
+    },
     /// A step an [`crate::exec::ExecPlan`] can run after confirmation (directory, file, command, service).
     Step(Box<crate::exec::Step>),
 }
 
+/// One item of a [`Plan`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Action {
+    /// A sentence shown to the user before confirming.
     pub description: String,
+    /// What the front end would do.
     pub kind: ActionKind,
 }
 
 /// What should happen after a value changes. Executed by the front end, with confirmation.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Plan {
+    /// The actions, in order.
     pub actions: Vec<Action>,
 }
 
@@ -116,8 +131,17 @@ pub trait Module {
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum ModuleError {
+    /// The module's interface version is outside the accepted range.
     #[error("module `{module}` speaks interface version {got}; this library speaks {want}")]
-    InterfaceMismatch { module: String, got: u32, want: u32 },
+    InterfaceMismatch {
+        /// Name of the refused module.
+        module: String,
+        /// The version it reports.
+        got: u32,
+        /// The newest version this library accepts.
+        want: u32,
+    },
+    /// Holds the name that is taken.
     #[error("a module named `{0}` is already registered")]
     Duplicate(String),
 }
@@ -129,10 +153,12 @@ pub struct Modules {
 }
 
 impl Modules {
+    /// An empty registry.
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// Add a module under its own name; refuses a duplicate name or an unsupported interface version.
     pub fn register(&mut self, module: Box<dyn Module>) -> Result<(), ModuleError> {
         let name = module.name().to_owned();
         if !(MIN_INTERFACE_VERSION..=INTERFACE_VERSION).contains(&module.interface_version()) {
@@ -149,6 +175,7 @@ impl Modules {
         Ok(())
     }
 
+    /// The module registered as `name`, if any.
     pub fn get(&self, name: &str) -> Option<&dyn Module> {
         self.by_name.get(name).map(|m| m.as_ref())
     }
@@ -166,6 +193,7 @@ pub struct ChoiceList {
 }
 
 impl ChoiceList {
+    /// A list module called `name` that accepts exactly the ids in `choices`.
     pub fn new(name: &str, choices: Vec<Choice>) -> Self {
         ChoiceList {
             name: name.to_owned(),

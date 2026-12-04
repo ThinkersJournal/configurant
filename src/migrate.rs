@@ -15,8 +15,11 @@ use crate::schema::{MountVersion, Op, Schema};
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Migrated {
+    /// The new file text.
     pub text: String,
+    /// The version the text was at.
     pub from: u32,
+    /// The version the text is at now.
     pub to: u32,
     /// What changed, as key names only (never a value).
     pub changes: Vec<String>,
@@ -26,53 +29,104 @@ pub struct Migrated {
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 #[non_exhaustive]
 pub enum MigrateError {
+    /// The file is too large or is not valid TOML.
     #[error("configuration file: {reason}")]
-    FileParse { reason: String },
+    FileParse {
+        /// The parser's message, with the line number when known.
+        reason: String,
+    },
+    /// No version in the file and none given by the caller.
     #[error("the file has no `config_version`; say which version it is (`--from N`)")]
     VersionMissing,
+    /// The version is not a positive integer.
     #[error("`config_version` must be a positive integer")]
     BadVersion,
+    /// The file is ahead of the schema.
     #[error("the file is at config version {found}, newer than this schema's {current}")]
-    Newer { found: u32, current: u32 },
+    Newer {
+        /// The file's version.
+        found: u32,
+        /// The schema's version.
+        current: u32,
+    },
+    /// The version asked for by a downgrade is 0 or above the file's.
     #[error(
         "cannot migrate to config version {target}: the file is at {found} and this schema is at {current}"
     )]
     BadTarget {
+        /// The version asked for.
         target: u32,
+        /// The file's version.
         found: u32,
+        /// The schema's version.
         current: u32,
     },
+    /// A key a step would write is already taken.
     #[error("`{key}` already exists, so the rename onto it would lose one of the two")]
-    DestinationExists { key: String },
+    DestinationExists {
+        /// The key already present.
+        key: String,
+    },
+    /// A step needs a string (or a plain value) at a key that holds something else.
     #[error("`{key}` holds a {found}; this migration maps strings")]
-    WrongType { key: String, found: &'static str },
+    WrongType {
+        /// The key concerned.
+        key: String,
+        /// The TOML type found there.
+        found: &'static str,
+    },
+    /// A value is not in the mapping but is one it produces.
     #[error(
         "`{key}` already holds a value this migration produces, so it could not be carried back"
     )]
-    Ambiguous { key: String },
+    Ambiguous {
+        /// The key concerned.
+        key: String,
+    },
+    /// A `drop` step found a different string than the one it removes.
     #[error(
         "`{key}` holds a value other than the one this migration drops, so dropping it would lose data"
     )]
-    DropMismatch { key: String },
+    DropMismatch {
+        /// The key concerned.
+        key: String,
+    },
+    /// A mounted fragment's section is ahead of the fragment.
     #[error(
         "`{mount}` is at config version {found} in the file, newer than the fragment's {current}"
     )]
     MountNewer {
+        /// The mount name.
         mount: String,
+        /// The version that section records.
         found: u32,
+        /// The fragment's version.
         current: u32,
     },
+    /// The section's version marker is not a positive integer.
     #[error("`{mount}.config_version` must be a positive integer")]
-    BadMountVersion { mount: String },
+    BadMountVersion {
+        /// The mount name.
+        mount: String,
+    },
+    /// The schema has no fragment mounted under that name.
     #[error("no mounted fragment is named `{mount}`")]
-    UnknownMount { mount: String },
+    UnknownMount {
+        /// The name asked for.
+        mount: String,
+    },
+    /// The version asked for by a mount downgrade is 0 or above the section's.
     #[error(
         "cannot carry `{mount}` to config version {target}: the file is at {found} and the fragment is at {current}"
     )]
     BadMountTarget {
+        /// The mount name.
         mount: String,
+        /// The version asked for.
         target: u32,
+        /// The version the section records.
         found: u32,
+        /// The fragment's version.
         current: u32,
     },
 }

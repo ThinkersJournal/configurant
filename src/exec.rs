@@ -66,25 +66,44 @@ impl fmt::Debug for SecretRef {
 #[non_exhaustive]
 pub enum Content {
     /// Small non-secret text, up to [`INLINE_LIMIT`] bytes, hashed into the plan.
-    Inline { text: String },
+    Inline {
+        /// The text to write.
+        text: String,
+    },
     /// Bytes the host supplies at run time, named by their SHA-256 (64 hex digits).
-    Hash { sha256: String },
+    Hash {
+        /// SHA-256 of the bytes, as 64 hex digits.
+        sha256: String,
+    },
     /// A file that carries or derives from a secret. The host delivers it; the plan holds the name only.
-    Secret { secret: SecretRef },
+    Secret {
+        /// Name of the secret whose value becomes the file's content.
+        secret: SecretRef,
+    },
 }
 
 /// A value in a command's environment.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum EnvValue {
-    Literal { text: String },
-    Secret { secret: SecretRef },
+    /// Text set as written and shown on the confirm screen; never for a secret.
+    Literal {
+        /// The value of the variable.
+        text: String,
+    },
+    /// A value the host resolves by name when the plan runs.
+    Secret {
+        /// Name of the secret.
+        secret: SecretRef,
+    },
 }
 
 /// One environment variable of a `Run` step.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct EnvVar {
+    /// Name of the environment variable.
     pub name: String,
+    /// What the variable is set to.
     pub value: EnvValue,
 }
 
@@ -92,7 +111,9 @@ pub struct EnvVar {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ServiceState {
+    /// Start the service.
     Up,
+    /// Stop the service.
     Down,
 }
 
@@ -102,22 +123,39 @@ pub enum ServiceState {
 #[non_exhaustive]
 pub enum StepAction {
     /// Make a directory (and its parents). `mode` is advisory on Windows.
-    Mkdir { path: String, mode: Option<u32> },
+    Mkdir {
+        /// The directory, inside a declared root.
+        path: String,
+        /// Unix permission bits for it, if any.
+        mode: Option<u32>,
+    },
     /// Write a file. `mode` is advisory on Windows.
     WriteFile {
+        /// The file, inside a declared root.
         path: String,
+        /// Unix permission bits for it, if any.
         mode: Option<u32>,
+        /// Where the bytes come from.
         content: Content,
     },
     /// Run a program. `argv[0]` is the program; there is no shell and no string to split.
     Run {
+        /// The program followed by its arguments.
         argv: Vec<String>,
+        /// Working directory, inside a declared root.
         cwd: Option<String>,
+        /// Seconds before the program is killed; at least 1.
         timeout_secs: u64,
+        /// Environment variables added for the program.
         env: Vec<EnvVar>,
     },
     /// Bring a service up or down. The host implements this; a container is a service.
-    Service { name: String, state: ServiceState },
+    Service {
+        /// The service's name, with no whitespace.
+        name: String,
+        /// Whether to start or stop it.
+        state: ServiceState,
+    },
 }
 
 /// A condition the executor evaluates: before a step to see whether it is already done, after it to verify.
@@ -125,9 +163,23 @@ pub enum StepAction {
 #[serde(tag = "kind", rename_all = "kebab-case")]
 #[non_exhaustive]
 pub enum Check {
-    PathExists { path: String },
-    FileHash { path: String, sha256: String },
-    CommandOk { argv: Vec<String> },
+    /// Holds when something exists at the path.
+    PathExists {
+        /// The path, inside a declared root.
+        path: String,
+    },
+    /// Holds when the file's content has this hash.
+    FileHash {
+        /// The file, inside a declared root.
+        path: String,
+        /// Expected SHA-256, as 64 hex digits.
+        sha256: String,
+    },
+    /// Holds when the program exits with status 0 (it gets 60 seconds).
+    CommandOk {
+        /// The program followed by its arguments.
+        argv: Vec<String>,
+    },
 }
 
 /// How a step is undone.
@@ -138,10 +190,16 @@ pub enum Undo {
     /// Forward-only: it cannot be undone, and the confirm screen says so.
     None,
     /// Undo by running this action.
-    Action { action: Box<StepAction> },
+    Action {
+        /// What to run to reverse the step.
+        action: Box<StepAction>,
+    },
     /// Remove what the step made. A file is removed only while it still holds exactly what the step wrote; a
     /// directory only while it is empty. Anything else is left in place and reported (a data store is never dropped).
-    Remove { path: String },
+    Remove {
+        /// The file or directory the step made.
+        path: String,
+    },
 }
 
 /// One step of an executable plan.
@@ -151,11 +209,13 @@ pub struct Step {
     pub id: String,
     /// A plain sentence for the confirm screen.
     pub title: String,
+    /// What the step does.
     pub action: StepAction,
     /// Evaluated before the step: if it holds, the step is already done.
     pub check: Option<Check>,
     /// Read back after the step.
     pub verify: Option<Check>,
+    /// How `Executor::undo` reverses the step.
     pub undo: Undo,
 }
 
@@ -177,17 +237,28 @@ impl Step {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Problem {
+    /// A required list or text is empty.
     Empty,
+    /// Two steps share an `id`.
     DuplicateId,
+    /// The plan has no root directories.
     NoRoots,
+    /// A path has a `..` component.
     ParentDir,
+    /// A path does not start with any declared root.
     OutsideRoots,
+    /// Inline file content is over `INLINE_LIMIT`.
     TooLarge {
+        /// Size of the inline content.
         bytes: usize,
     },
+    /// A hash is not 64 hex digits.
     BadHash,
+    /// A mode has bits above `0o7777`.
     BadMode,
+    /// A `Run` step's timeout is zero.
     ZeroTimeout,
+    /// A variable, secret or service name is not usable, or the plan could not be encoded for hashing.
     BadName,
     /// A known secret value appears in the field.
     SecretValue,
@@ -223,8 +294,11 @@ impl fmt::Display for Problem {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("step {step:?}: {field}: {problem}")]
 pub struct ExecError {
+    /// The id of the refused step; empty when the fault is the plan's own.
     pub step: String,
+    /// Which part of the step or plan was refused.
     pub field: &'static str,
+    /// What is wrong with it.
     pub problem: Problem,
 }
 
@@ -240,38 +314,53 @@ fn err(step: &str, field: &'static str, problem: Problem) -> ExecError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Effect {
+    /// Nothing is at the path yet, so it would be made.
     Create,
+    /// A file is there that does not match the planned content (always so for secret content).
     Overwrite,
+    /// The directory exists, or the file already has the planned content.
     Unchanged,
     /// The path exists and is the wrong kind (a file where a directory is wanted, or the reverse).
     Conflict,
+    /// A program would be run.
     Run,
+    /// A service would be brought up or down.
     Service,
 }
 
 /// One step for the confirm screen. Secrets show as `<redacted ref NAME>`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct StepDescription {
+    /// The step's id.
     pub id: String,
+    /// The step's sentence for the user.
     pub title: String,
     /// `mkdir`, `write-file`, `run` or `service`.
     pub kind: &'static str,
+    /// What running it would do.
     pub effect: Effect,
+    /// The directory or file, for `mkdir` and `write-file`.
     pub path: Option<String>,
+    /// Unix permission bits asked for, if any.
     pub mode: Option<u32>,
     /// The program and its arguments, as the plan holds them (never a secret value).
     pub command: Option<Vec<String>>,
     /// Environment variables of a `Run` step as `NAME=value`; a secret is `NAME=<redacted ref SECRET>`.
     pub env: Vec<String>,
+    /// Service name followed by `up` or `down`, for a `service` step.
     pub service: Option<String>,
+    /// The step declares an undo.
     pub reversible: bool,
 }
 
 /// The data the confirm screen shows. Serialisable; a TUI, a window and a web page render it alike.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Description {
+    /// The plan hash to pass to `Executor::run`.
     pub hash: String,
+    /// The directories the plan is confined to.
     pub roots: Vec<String>,
+    /// One entry per step, in run order.
     pub steps: Vec<StepDescription>,
     /// Things the user should know before confirming (for example, that a mode is advisory here).
     pub notes: Vec<String>,
@@ -542,10 +631,12 @@ impl ExecPlan {
         &self.hash
     }
 
+    /// The steps in run order.
     pub fn steps(&self) -> &[Step] {
         &self.steps
     }
 
+    /// The declared root directories, as given.
     pub fn roots(&self) -> &[String] {
         &self.roots
     }
