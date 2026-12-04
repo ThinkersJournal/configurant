@@ -94,3 +94,25 @@ installed on the runner with `rustup component add rust-analyzer rust-src`. 4. `
 `lsp-bridge` 0.2 sent `rootUri = "file://" + path`, which is not a URI for a Windows path, so rust-analyzer never
 loaded the workspace; fixed in 0.4.0 (which this crate requires), along with a typed `ContentModified` error that
 `LspResolver` retries.
+
+## Python and TypeScript (row 10, 2026-12-04)
+
+The Rust-only-first ruling is withdrawn. `--lang python|typescript` (`typescript` covers JavaScript); the same
+`Resolver`, so a candidate is only proposed when go-to-definition at its identifier lands in the real API.
+
+| language | candidates | confirmed when the definition is in | default server |
+|---|---|---|---|
+| Python | `getenv(`, `environ.get(`, `environ[` | `stdlib/os/__init__.pyi` or `Lib/os.py` | `pyright-langserver --stdio` |
+| TypeScript/JavaScript | `process.env.X`, `process.env["X"]` | `@types/node/process.d.ts` | `typescript-language-server --stdio` |
+
+- A server that cannot answer (for TypeScript: no `@types/node` in the project) leaves the read unresolved and the
+  scan partial. It is never accepted by name.
+- A write (`environ["X"] = ..`, `process.env.X = ..`) is not a read. A computed name, and `process.env` passed on
+  or destructured, are reported as dynamic.
+- `.tsx .jsx .mts .cts .mjs .cjs` are not scanned, because `lsp-bridge` 0.4.0 opens them as plain text. They are
+  listed and make the scan partial.
+- Not covered: `from os import getenv as g`, `import.meta.env`, Deno and Bun readers. The TUI and GUI "Add from
+  scan" steps still scan Rust only.
+- Text search limits: a candidate inside a string or block comment is still sent to the server.
+- Tests: scripted resolver in `known_bad.rs`; one real pyright and one real TypeScript server in
+  `real_python_typescript.rs`, from the pinned lockfile in `tests/node`.

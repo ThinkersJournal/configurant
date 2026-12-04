@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! `configurant-scan <schema> --root <dir>`: list the environment variables a Rust project reads that its
-//! schema does not declare. Read-only unless `--accept` is given with `--write`.
+//! `configurant-scan <schema> --root <dir>`: list the environment variables a Rust, Python or TypeScript
+//! project reads that its schema does not declare. Read-only unless `--accept` is given with `--write`.
 #![forbid(unsafe_code)]
 
 use std::path::PathBuf;
@@ -10,13 +10,13 @@ use std::time::Duration;
 use clap::Parser;
 use configurant::Schema;
 use configurant_scan::lsp::LspResolver;
-use configurant_scan::scan;
+use configurant_scan::{Language, scan_lang};
 
 #[derive(Parser)]
 #[command(
     name = "configurant-scan",
     version,
-    about = "Propose schema entries for the environment variables a Rust project reads"
+    about = "Propose schema entries for the environment variables a project reads"
 )]
 struct Cli {
     /// The project's schema (`configurant.toml`).
@@ -24,9 +24,13 @@ struct Cli {
     /// The project to scan.
     #[arg(long, default_value = ".")]
     root: PathBuf,
-    /// The language server command.
-    #[arg(long, default_value = "rust-analyzer")]
-    server: String,
+    /// The project's language: rust, python or typescript (also JavaScript).
+    #[arg(long, default_value = "rust")]
+    lang: Language,
+    /// The language server command (default: rust-analyzer, pyright-langserver or
+    /// typescript-language-server).
+    #[arg(long)]
+    server: Option<String>,
     /// An argument for the language server command (repeatable).
     #[arg(long = "server-arg", value_name = "ARG", allow_hyphen_values = true)]
     server_arg: Vec<String>,
@@ -57,16 +61,22 @@ fn main() -> ExitCode {
         Ok(s) => s,
         Err(e) => return fail(format!("{}: {e}", cli.schema.display())),
     };
-    let mut server = match LspResolver::start(
-        &cli.server,
-        &cli.server_arg,
-        &cli.root,
-        Duration::from_secs(cli.wait),
-    ) {
-        Ok(s) => s,
-        Err(e) => return fail(e),
+    let (command, mut args) = match (&cli.server, cli.lang) {
+        (Some(s), _) => (s.clone(), Vec::new()),
+        (None, Language::Python) => ("pyright-langserver".to_owned(), vec!["--stdio".to_owned()]),
+        (None, Language::TypeScript) => (
+            "typescript-language-server".to_owned(),
+            vec!["--stdio".to_owned()],
+        ),
+        (None, _) => ("rust-analyzer".to_owned(), Vec::new()),
     };
-    let found = match scan(&cli.root, &schema, &mut server) {
+    args.extend(cli.server_arg.iter().cloned());
+    let mut server =
+        match LspResolver::start(&command, &args, &cli.root, Duration::from_secs(cli.wait)) {
+            Ok(s) => s,
+            Err(e) => return fail(e),
+        };
+    let found = match scan_lang(&cli.root, &schema, &mut server, cli.lang) {
         Ok(p) => p,
         Err(e) => return fail(e),
     };
@@ -84,22 +94,13 @@ fn main() -> ExitCode {
         print!("{new_text}");
         return ExitCode::SUCCESS;
     }
-    let mut bak = cli.schema.clone().into_os_string();
-    bak.push(".bak");
-    let bak = PathBuf::from(bak);
-    if bak.exists() {
-        return fail(format!("{} exists; move it away first", bak.display()));
-    }
-    if let Err(e) = std::fs::write(&bak, &text) {
-        return fail(format!("cannot write {}: {e}", bak.display()));
-    }
-    if let Err(e) = std::fs::write(&cli.schema, &new_text) {
-        return fail(format!("cannot write {}: {e}", cli.schema.display()));
+    if let Err(e) = configurant::edit::save_with_backup(&cli.schema, &text, &new_text) {
+        return fail(e);
     }
     eprintln!(
-        "wrote {} (previous text in {})",
+        "wrote {} (previous text in {}.bak)",
         cli.schema.display(),
-        bak.display()
+        cli.schema.display()
     );
     ExitCode::SUCCESS
 }

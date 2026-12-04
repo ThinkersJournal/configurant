@@ -1,0 +1,11 @@
+{
+  "name": "configurant-scan-test-servers",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "pyright": "1.1.414",
+    "typescript": "5.9.3",
+    "typescript-language-server": "6.1.0"
+  }
+}
