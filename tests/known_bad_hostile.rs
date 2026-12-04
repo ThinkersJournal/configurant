@@ -52,7 +52,9 @@ const FILE: &str = "config_version = 2\ntags = [\"a\"]\n[server]\nport = 9\n[[pe
 fn drive(schema_text: &str, file: &str) {
     let _ = Schema::parse(schema_text);
     let _ = Schema::parse_with(schema_text, &[Mount::new("lib", schema_text)]);
-    let schema = Schema::parse(SCHEMA).unwrap_or_else(|e| panic!("{e}"));
+    let Ok(schema) = Schema::parse(SCHEMA) else {
+        panic!("the seed schema must parse");
+    };
     for text in [schema_text, file] {
         let _ = Loader::new(&schema).file("f.toml", text).build();
         let _ = schema.migrate(text, Some(1));
@@ -153,8 +155,10 @@ fn deep_nesting_never_overflows_the_stack() {
 #[test]
 fn text_past_the_size_bound_is_refused_by_name() {
     let big = "#".repeat(configurant::MAX_TEXT_BYTES + 1);
-    let schema = Schema::parse(SCHEMA).unwrap();
-    let said = |e: String| assert!(e.contains("larger than"), "{}", &e[..e.len().min(300)]);
+    let schema = Schema::parse(SCHEMA)
+        .ok()
+        .expect("the seed schema must parse");
+    let said = |e: String| assert!(e.contains("larger than"));
     said(Schema::parse(&big).unwrap_err().to_string());
     said(
         Schema::parse_with(SCHEMA, &[Mount::new("lib", &big)])
