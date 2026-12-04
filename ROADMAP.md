@@ -74,7 +74,7 @@ redaction with leak tests, `explain`, migrations, five front ends, CI on Linux a
 
 | # | Gap | Evidence | State |
 |---|---|---|---|
-| 42 | A partial scan says how many calls were unresolved, not where | scan of the lanes' Python tooling: 8 candidates, 7 proposed, 1 unnamed | open, by 2026-12-18 |
+| 42 | A partial scan says how many calls were unresolved, not where | scan of the lanes' Python tooling: 8 candidates, 7 proposed, 1 unnamed | done (branch `scan-server-defaults`): the report lists each file and line, `tests/known_bad.rs` |
 | 43 | `--server` drops the default `--stdio` and the scan times out; the default server name does not find npm's `.cmd` shim on Windows | trial item 10 | done (branch `scan-server-defaults`): `tests/server_command.rs` |
 | 44 | A scanned `os.environ["X"]` is not proposed as `required` | trial, smaller observations | open, by 2027-01-08 |
 | 45 | The README's "In your own project" code is not built in CI, so it can go stale | checked by hand only | open, by 2027-01-08 |
