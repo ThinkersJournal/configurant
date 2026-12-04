@@ -21,6 +21,8 @@ configurant-scan = { version = "0.8.12", path = "../configurant-scan", optional 
 eframe = { version = "0.37.0", default-features = false, features = ["accesskit", "default_fonts", "glow", "wayland", "x11"] }
 
 [features]
+# Draw with wgpu instead of OpenGL, for machines without OpenGL 2.0 (virtual machines, CI runners).
+wgpu = ["eframe/wgpu"]
 # "Add from scan" (button, flag `--scan <root>`): propose schema entries from the variables a Rust project reads.
 # Off by default: it needs a language server (rust-analyzer) at run time.
 scan = ["dep:configurant-scan"]

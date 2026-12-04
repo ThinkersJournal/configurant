@@ -25,7 +25,7 @@ Docs read: 10 (`README.md`, `docs/DESIGN.md`, `GUI.md`, `PRIOR-ART.md`, `SCAN.md
 | 5 | `Needs` schema field (today `--require`/`--prefer`/`--min-durability` flags) | `TRANSFER-UI.md` | done: ruled flags only, no `Needs` schema field (PM 2026-10-25) | - |
 | 6 | `configurant transfer` command | `TRANSFER.md` s4 "only if wanted" | done (0.6.9; CireSnave 2026-11-07: the GUI, TUI and command line should offer the same functionality) | - |
 | 7 | Transfer progress callback (a spinner only today) | `TRANSFER-UI.md` q4 | done (0.6.7 library, 0.6.8 TUI and GUI show "copying: N of M records" next to the spinner) | - |
-| 8 | Check the GUI with a real screen reader (only the accessibility tree is tested) | `GUI.md` | open: find a check that needs no person (e.g. scripted NVDA); if none exists, say so for a board item | - |
+| 8 | Check the GUI with a real screen reader (only the accessibility tree is tested) | `GUI.md` | done: the `screen-reader` CI job drives the window with NVDA and checks what it says; it found the review screen was silent (fixed) | - |
 | 9 | GUI arrow-key navigation inside the value list | `GUI.md` "does not give" | done: arrows move the focused row, the detail follows (0.5.1) | - |
 | 10 | Scan assist for Python/TypeScript (Rust only so far) | `SCAN.md` q2 | done (#125) | - |
 | 11 | Other modules: ports, paths, logging | spec s4 "Other modules" | done: design `docs/MODULES.md` (#63, 0.5.24); ports P1-P4 (#64, 0.5.25), interface v2 + P5 (#66, 0.5.27), logging L1-L3 (#68, 0.5.29), paths T1-T5 (#70, 0.5.31), patent re-sweep (#72); `synapsed` adopts ports in its own PR (the Synapse lane said yes 2026-10-30) | - |

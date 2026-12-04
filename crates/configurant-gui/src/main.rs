@@ -249,7 +249,11 @@ fn main() -> ExitCode {
     };
     let result = eframe::run_native(
         "ConfigurAnt",
-        eframe::NativeOptions::default(),
+        eframe::NativeOptions {
+            #[cfg(feature = "wgpu")]
+            renderer: eframe::Renderer::Wgpu,
+            ..Default::default()
+        },
         Box::new(|_cc| Ok(Box::new(window))),
     );
     match result {
