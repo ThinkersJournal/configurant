@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.12 — scan assist for Python and TypeScript
+
+`configurant-scan --lang python|typescript` (library: `scan_lang`, `Language`) proposes schema entries for `os.getenv`/`os.environ` and `process.env` reads, each confirmed by pyright or typescript-language-server; file types the server cannot be told about make the scan partial. `--write` now saves atomically through `save_with_backup`. Verified against the real servers and with scripted known-bad tests.
+
 ## 0.8.11 — atomic config saves, and `.bak` keeps the file's permissions
 
 `configurant::edit::save_with_backup` (used by the TUI, GUI, browser wizard, transfer front ends and now `configurant migrate --write`) no longer rewrites the file in place: the new text goes to a temporary file beside it, is flushed and renamed over it (ROADMAP row 34). Before, a crash or a full disk mid-write left a truncated file, and on Unix the `.bak` of a `0600` file was created with the default mode. Behaviour changes: a symlinked file stays a link and its target is replaced; a read-only file is refused; the saved file is owned by the saving user and other hard links keep the old text. Tests: `tests/known_bad_atomic_save.rs` (the replace-not-rewrite test was red before the change). Also the 2026-12-04 completeness read as ROADMAP rows 34 to 41. Every library and binary root now has `#![forbid(unsafe_code)]` (row 40; the bin `configurant-scan-fake-lsp` is test support and is not changed).
