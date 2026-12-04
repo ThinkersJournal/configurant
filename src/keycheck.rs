@@ -17,10 +17,13 @@ use crate::typo::suggestion;
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct UnknownKey {
+    /// The label of the source file the call is in.
     pub file: String,
     /// 1-based.
     pub line: usize,
+    /// The key the code asks for.
     pub key: String,
+    /// A schema key close to it, if there is one.
     pub suggestion: Option<String>,
 }
 
@@ -32,6 +35,7 @@ pub struct Report {
     pub checked: usize,
     /// Calls whose key is computed: not checked.
     pub dynamic: usize,
+    /// The calls whose key the schema does not define.
     pub unknown: Vec<UnknownKey>,
 }
 
@@ -56,7 +60,9 @@ impl Report {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("cannot read {path}: {reason}")]
 pub struct KeyCheckError {
+    /// The directory or file that could not be read.
     pub path: String,
+    /// The operating system's error text.
     pub reason: String,
 }
 

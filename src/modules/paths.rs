@@ -74,6 +74,7 @@ impl Default for Paths {
 }
 
 impl Paths {
+    /// This platform's rules, any kind of path, relative or absolute, no containing root.
     pub fn new() -> Self {
         Self::default()
     }

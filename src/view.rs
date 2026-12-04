@@ -45,86 +45,114 @@ use crate::module::{ActionKind, Needs};
 /// One selectable value and why it is (or is not) a good fit.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ChoiceView {
+    /// The text to send in a `set` event.
     pub id: String,
+    /// Why it is, or is not, a good fit.
     pub reason: String,
 }
 
 /// One value, as a form shows it. A secret's `current` is `<redacted>` and it is not editable.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FieldView {
+    /// Dotted key to send back in events.
     pub key: String,
     /// The type's name: `string`, `int`, `float`, `bool`, `path`, `enum` or `list`.
     pub ty: &'static str,
+    /// The schema's description.
     pub description: String,
     /// The question to ask: the schema's `prompt`, else the description.
     pub prompt: String,
+    /// A sample value as it would be typed.
     pub example: Option<String>,
+    /// A sentence of help for the person answering.
     pub hint: Option<String>,
     /// The section it is listed under (one of the view's `sections`).
     pub section: String,
     /// A form may fold it away until asked.
     pub advanced: bool,
+    /// Marked secret in the schema.
     pub secret: bool,
+    /// The `<source>:<reference>` a secret declares; never the secret.
     pub source: Option<String>,
+    /// Changing it needs a restart.
     pub restart: bool,
+    /// A `set` event may change it; false for a secret.
     pub editable: bool,
     /// The allowed values (an enum's, or the provider module's list for the session's needs).
     pub choices: Vec<ChoiceView>,
+    /// The module whose list the value is chosen from.
     pub provider: Option<String>,
+    /// The value now in force, as shown.
     pub current: Option<String>,
+    /// The staged value, as shown.
     pub staged: Option<String>,
 }
 
 /// One staged change.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ChangeView {
+    /// Dotted key being changed.
     pub key: String,
+    /// The value now in force, as shown.
     pub from: Option<String>,
+    /// The new value, as shown.
     pub to: String,
 }
 
 /// One step of a module's plan, for display.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ActionView {
+    /// What the action would do, in words.
     pub description: String,
     /// `note`, `data-transfer` or `step`.
     pub kind: &'static str,
+    /// Source id of a data transfer.
     pub from: Option<String>,
+    /// Target id of a data transfer.
     pub to: Option<String>,
 }
 
 /// What a confirmation would do.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ReviewView {
+    /// The staged changes.
     pub changes: Vec<ChangeView>,
+    /// Changed keys that need a restart.
     pub restart: Vec<String>,
+    /// The provider modules' plan for these changes.
     pub actions: Vec<ActionView>,
 }
 
 /// A group of fields in a form. It names keys only; the values are in `fields`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SectionView {
+    /// The section's heading.
     pub title: String,
+    /// The keys listed under it.
     pub keys: Vec<String>,
 }
 
 /// A table or map, which only the configuration file can set.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FileOnlyView {
+    /// Dotted key of the table or map.
     pub key: String,
     /// `table` or `map`.
     pub kind: &'static str,
+    /// The schema's description.
     pub description: String,
 }
 
 /// Everything a renderer draws.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct View {
+    /// Every `[[value]]`, in schema order.
     pub fields: Vec<FieldView>,
     /// The fields grouped for a form: sections in order of first appearance, keys in schema order.
     pub sections: Vec<SectionView>,
     /// Tables and maps: show where they are edited, not an editor.
     pub file_only: Vec<FileOnlyView>,
+    /// What confirming would do now.
     pub review: ReviewView,
     /// Where the person is in the steps; present only in a [`Wizard`](crate::wizard::Wizard)'s view.
     pub wizard: Option<WizardView>,
@@ -135,9 +163,17 @@ pub struct View {
 #[serde(tag = "event", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Event {
     /// Stage `text` as the new value of `key`.
-    Set { key: String, text: String },
+    Set {
+        /// Dotted key to change.
+        key: String,
+        /// The new value, written as on the command line.
+        text: String,
+    },
     /// Forget a staged change.
-    Unset { key: String },
+    Unset {
+        /// Dotted key to restore.
+        key: String,
+    },
     /// The user said yes to the review.
     Confirm,
     /// To the next step that is shown, or the review after the last. A wizard only.
@@ -145,7 +181,10 @@ pub enum Event {
     /// To the previous step that is shown. A wizard only.
     Back,
     /// Back to a step already reached. A wizard only.
-    Goto { step: String },
+    Goto {
+        /// Id of the step to return to.
+        step: String,
+    },
 }
 
 /// Why an event changed nothing.
@@ -153,13 +192,16 @@ pub enum Event {
 pub struct Refusal {
     /// The key the event named (empty when it named none).
     pub key: String,
+    /// The error in words.
     pub error: String,
 }
 
 /// The answer to one event.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Reply {
+    /// The state after the event.
     pub view: View,
+    /// Set when the event changed nothing.
     pub refused: Option<Refusal>,
     /// True when this event confirmed the review; the host then calls [`Driver::take_confirmed`].
     pub confirmed: bool,
@@ -342,7 +384,9 @@ impl<'a> Driver<'a> {
 /// One step in the list a renderer draws as progress.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct StepView {
+    /// The step's id, as `goto` takes it.
     pub id: String,
+    /// The step's heading.
     pub title: String,
     /// `done`, `current`, `todo` or `hidden` (its `when` does not hold now).
     pub state: &'static str,
@@ -351,15 +395,21 @@ pub struct StepView {
 /// Where the person is, and what they can do next.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct WizardView {
+    /// Every step, in order.
     pub steps: Vec<StepView>,
     /// The current step's id; `None` at the review.
     pub current: Option<String>,
+    /// No step is current: only here does `confirm` work.
     pub at_review: bool,
     /// The current step's title, plain intro and keys (empty at the review).
     pub title: String,
+    /// Sentences shown above the current step's questions.
     pub intro: String,
+    /// Keys asked in the current step.
     pub keys: Vec<String>,
+    /// `back` has somewhere to go.
     pub can_back: bool,
+    /// `next` has somewhere to go.
     pub can_next: bool,
     /// Why the position is not the one saved (a stale step id on resume), once.
     pub note: Option<String>,

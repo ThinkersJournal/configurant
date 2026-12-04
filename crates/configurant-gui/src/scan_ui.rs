@@ -12,11 +12,15 @@ use configurant_scan::{Proposals, scan};
 
 /// What the scan needs from the caller: the schema (its text and path), the project to scan, and the server.
 pub struct ScanSetup {
+    /// Where the schema lives, for messages and for the caller to write to.
     pub schema_path: PathBuf,
+    /// The schema's current text, which accepted proposals are added to.
     pub schema_text: String,
+    /// The directory whose source is scanned.
     pub root: PathBuf,
     /// The language server command, e.g. `rust-analyzer`.
     pub server: String,
+    /// How long to give the language server.
     pub wait: Duration,
 }
 

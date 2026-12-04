@@ -10,13 +10,21 @@ use crate::{Language, ScanError};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Api {
+    /// Rust `env::var`.
     EnvVar,
+    /// Rust `env::var_os`.
     EnvVarOs,
+    /// Rust `env!`, read at compile time.
     EnvMacro,
+    /// Rust `option_env!`, read at compile time.
     OptionEnvMacro,
+    /// Python `getenv`.
     PyGetenv,
+    /// Python `environ.get`.
     PyEnvironGet,
+    /// Python `environ[...]`.
     PyEnvironItem,
+    /// JavaScript or TypeScript `process.env`.
     NodeEnv,
 }
 
@@ -30,6 +38,7 @@ impl Api {
 /// What the call was given as its name.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Arg {
+    /// A plain string literal, so the variable name is known.
     Literal(String),
     /// Anything but a plain string literal: reported by location, never guessed.
     Dynamic,
@@ -38,11 +47,15 @@ pub enum Arg {
 /// One place that looks like an environment read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Candidate {
+    /// The source file the read is in.
     pub file: PathBuf,
     /// 0-based line and UTF-16 column of the function's identifier (the LSP position).
     pub line: u32,
+    /// UTF-16 column of the position the language server is asked about, counting from 0.
     pub col: u32,
+    /// Which reader the text looks like.
     pub api: Api,
+    /// The name it was given.
     pub arg: Arg,
     /// A literal given to `unwrap_or` straight after the call.
     pub default: Option<String>,
