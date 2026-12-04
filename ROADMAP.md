@@ -65,7 +65,7 @@ redaction with leak tests, `explain`, migrations, five front ends, CI on Linux a
 | 36 | Every public item documented, enforced by `missing_docs` | text count: about 72 of 372 `pub` items have no doc comment (not compiler-checked) | open |
 | 37 | Upgrade guide and compatibility promise | breaking changes are only inside `CHANGELOG.md` | open |
 | 38 | Threat note: untrusted schema or config file, module trust, `Plan` execution, same-user limit | `SECURITY.md` lists scope only | open |
-| 39 | Malformed and hostile input never panics (schema, config file, migrations, env text), with size and depth bounds | no property or fuzz test in any manifest | open |
+| 39 | Malformed and hostile input never panics (schema, config file, migrations, env text), with size and depth bounds | no property or fuzz test in any manifest | done (this branch): `tests/known_bad_hostile.rs`, 1 MiB text bound |
 | 40 | `#![forbid(unsafe_code)]` in every library crate | no `unsafe` found in the sources, and nothing forbids it | done (this branch) |
 | 41 | macOS in CI | the matrix is Linux and Windows | open |
 

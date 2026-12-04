@@ -215,6 +215,13 @@ impl<'a> Loader<'a> {
         let Some((name, text)) = &self.file else {
             return Vec::new();
         };
+        if let Some(reason) = crate::too_large(text) {
+            errors.push(ConfigError::FileParse {
+                name: name.clone(),
+                reason,
+            });
+            return Vec::new();
+        }
         let mut table: toml::Table = match toml::from_str(text) {
             Ok(t) => t,
             Err(e) => {

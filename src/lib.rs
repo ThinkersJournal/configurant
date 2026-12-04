@@ -24,6 +24,20 @@ pub mod value;
 pub mod view;
 pub mod wizard;
 
+/// The largest schema, fragment or configuration text this library reads. Longer text is refused before it is
+/// parsed, so a hostile or mistaken input cannot make the parser spend unbounded time and memory.
+pub const MAX_TEXT_BYTES: usize = 1 << 20;
+
+/// Why `text` is refused for its size, if it is. Says sizes only, never any of the text.
+pub(crate) fn too_large(text: &str) -> Option<String> {
+    (text.len() > MAX_TEXT_BYTES).then(|| {
+        format!(
+            "the text is {} bytes, larger than the {MAX_TEXT_BYTES} this reads",
+            text.len()
+        )
+    })
+}
+
 pub use config::{Config, DEFAULT_ORDER, ExplainLine, Explanation, FromValue, Layer, Loader};
 pub use error::{ConfigError, Errors, Origin};
 pub use migrate::{MigrateError, Migrated};
