@@ -343,7 +343,7 @@ fn envs(p: &configurant_scan::Proposals) -> Vec<&str> {
 
 const PY: &str = r#"import os
 a = os.getenv("PY_HOST", 'localhost')
-b = os.environ.get("PY_TOKEN", "hunter2-default")
+b = os.environ.get("PY_TOKEN", "hunter2")
 c = os.environ["PY_PORT"]
 os.environ["PY_WRITTEN"] = "1"
 d = os.getenv(f"PY_{a}")
