@@ -6,7 +6,6 @@
 //! by the application, never by the schema). A failure is a [`SourceFailure`] kind and nothing else: SecretAnt's
 //! own errors carry a class only, and this adapter keeps it that way.
 #![forbid(unsafe_code)]
-#![warn(missing_docs)]
 
 use std::fmt;
 

@@ -40,12 +40,7 @@ use crate::value::Value;
 pub enum PersistantError {
     /// A string in the needs is not a PersistAnt capability id.
     #[error("`{id}` is not a capability id: {reason}")]
-    BadCapability {
-        /// The refused string.
-        id: String,
-        /// Why PersistAnt rejects it.
-        reason: String,
-    },
+    BadCapability { id: String, reason: String },
     /// No backend in this build meets the whole need (PersistAnt names, per backend, what it lacks).
     #[error("{0}")]
     Unmet(String),

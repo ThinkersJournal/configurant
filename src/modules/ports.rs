@@ -26,7 +26,6 @@ pub struct Ports {
 }
 
 impl Ports {
-    /// Port 0 refused and no suggested ports.
     pub fn new() -> Self {
         Self::default()
     }

@@ -13,17 +13,11 @@ use crate::value::Value;
 /// A log level, least to most verbose. The order is the order of verbosity, so `Level::Trace > Level::Info`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Level {
-    /// Log nothing.
     Off,
-    /// Errors only.
     Error,
-    /// Errors and warnings.
     Warn,
-    /// Also normal progress messages.
     Info,
-    /// Also diagnostic detail.
     Debug,
-    /// Everything.
     Trace,
 }
 
@@ -77,7 +71,6 @@ pub struct Logging {
 }
 
 impl Logging {
-    /// No maximum level, and filters are accepted.
     pub fn new() -> Self {
         Self::default()
     }

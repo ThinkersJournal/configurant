@@ -38,7 +38,6 @@ use super::{
 pub struct Secret(Vec<u8>);
 
 impl Secret {
-    /// Wrap a secret's bytes, as a `Host` returns them.
     pub fn new(bytes: impl Into<Vec<u8>>) -> Self {
         Secret(bytes.into())
     }
@@ -77,13 +76,9 @@ pub trait Host {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum StepStatus {
-    /// Not run yet, or undone.
     Pending,
-    /// The action ran; its read-back has not yet succeeded.
     Applied,
-    /// Done and read back, or its `check` already held.
     Verified,
-    /// The last attempt failed.
     Failed,
 }
 
@@ -100,10 +95,7 @@ pub enum Failure {
     /// The file exists with different content and the step was not approved to overwrite it.
     OverwriteRefused,
     /// The host has no value for this secret.
-    SecretUnavailable {
-        /// Name of the missing secret.
-        name: String,
-    },
+    SecretUnavailable { name: String },
     /// The host has no bytes for this content hash.
     ContentUnavailable,
     /// The host's bytes do not hash to the plan's hash.
@@ -113,10 +105,7 @@ pub enum Failure {
     /// The host declined to control the service.
     ServiceDeclined,
     /// The program exited with a failure status (`None`: ended by a signal).
-    CommandFailed {
-        /// The exit status, or `None` if there was none.
-        code: Option<i32>,
-    },
+    CommandFailed { code: Option<i32> },
     /// The program ran past its timeout and was killed.
     Timeout,
     /// The read-back after the step did not hold.
@@ -168,20 +157,16 @@ impl fmt::Display for Failure {
 /// What happened to one step.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StepReport {
-    /// The step's id.
     pub id: String,
-    /// Where the step ended up.
     pub status: StepStatus,
     /// Already verified (by an earlier run or by its `check`); nothing was done.
     pub skipped: bool,
-    /// Why it failed, if it did.
     pub failure: Option<Failure>,
 }
 
 /// The result of a run: one entry per step reached.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Report {
-    /// The steps reached, in run order; those after a failure are absent.
     pub steps: Vec<StepReport>,
 }
 
@@ -211,16 +196,13 @@ pub enum UndoOutcome {
 /// One step of an undo.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UndoStep {
-    /// The step's id.
     pub id: String,
-    /// What happened to it.
     pub outcome: UndoOutcome,
 }
 
 /// The result of an undo: steps in the order they were undone (last first).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UndoReport {
-    /// One entry per plan step, last step first.
     pub steps: Vec<UndoStep>,
 }
 

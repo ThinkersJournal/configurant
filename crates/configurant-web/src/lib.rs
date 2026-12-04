@@ -46,7 +46,6 @@
 //! # }
 //! ```
 #![forbid(unsafe_code)]
-#![warn(missing_docs)]
 
 mod actor;
 mod guard;
@@ -85,13 +84,10 @@ pub enum Outcome {
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum WebError {
-    /// The loopback listener could not be set up.
     #[error("cannot listen on 127.0.0.1: {0}")]
     Bind(String),
-    /// Random bytes for the launch token or session path could not be had.
     #[error("cannot make a launch token: {0}")]
     Token(String),
-    /// The HTTP server failed.
     #[error("the web server failed: {0}")]
     Server(String),
 }

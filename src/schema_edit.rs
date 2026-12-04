@@ -15,24 +15,16 @@ use crate::value::ValueType;
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct NewValue {
-    /// Dotted key to declare.
     pub key: String,
-    /// The value's type.
     pub ty: ValueType,
-    /// What the value is for.
     pub description: String,
-    /// Environment variable that sets it.
     pub env: Option<String>,
-    /// Default to write; not allowed for a secret.
     pub default: Option<toml::Value>,
-    /// Allowed strings, for an `enum`.
     pub choices: Vec<String>,
-    /// Declare it secret.
     pub secret: bool,
 }
 
 impl NewValue {
-    /// A plain, non-secret value with no env name, default or choices.
     pub fn new(key: &str, ty: ValueType, description: &str) -> NewValue {
         NewValue {
             key: key.into(),
@@ -50,13 +42,10 @@ impl NewValue {
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum SchemaEditError {
-    /// The existing schema text, or its `value` entry, cannot be edited.
     #[error("schema text: {0}")]
     SchemaParse(String),
-    /// Holds the key of the secret given a default.
     #[error("`{0}` is secret, so it cannot have a default (a default would be printed by `help`)")]
     SecretWithDefault(String),
-    /// The text with the value added fails the schema's checks.
     #[error("the schema would not accept it: {0}")]
     Invalid(SchemaError),
 }

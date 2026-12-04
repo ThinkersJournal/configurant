@@ -11,10 +11,8 @@ use crate::rust::{self, Api, Arg, Candidate};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[non_exhaustive]
 pub enum Language {
-    /// Reads `std::env` in `.rs` files; the default.
     #[default]
     Rust,
-    /// Reads `os.getenv` and `os.environ` in `.py` files.
     Python,
     /// TypeScript and JavaScript.
     TypeScript,

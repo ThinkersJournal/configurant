@@ -26,7 +26,6 @@ impl FileSource {
     /// The largest file read, in bytes.
     pub const MAX_BYTES: usize = 64 * 1024;
 
-    /// A source reading files from `dir`; nothing is checked until a fetch.
     pub fn new(dir: impl Into<PathBuf>) -> Self {
         FileSource { dir: dir.into() }
     }

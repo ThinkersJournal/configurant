@@ -8,7 +8,6 @@
 //! list as if it were complete. A secret-looking name is proposed as `secret` with no default, and the
 //! default seen beside it is dropped here, so no output path can carry it.
 #![forbid(unsafe_code)]
-#![warn(missing_docs)]
 
 pub mod lang;
 pub mod lsp;
@@ -27,22 +26,10 @@ pub use rust::{Api, Arg, Candidate};
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum ScanError {
-    /// A directory or source file under the root could not be read.
     #[error("{}: {reason}", path.display())]
-    Io {
-        /// The directory or file that failed.
-        path: PathBuf,
-        /// The operating system's error text.
-        reason: String,
-    },
-    /// The language server failed.
+    Io { path: PathBuf, reason: String },
     #[error("language server `{command}`: {reason}")]
-    Server {
-        /// The server's command.
-        command: String,
-        /// What went wrong with it.
-        reason: String,
-    },
+    Server { command: String, reason: String },
 }
 
 /// Confirms what a call resolves to. `Ok(None)` means the server had no answer (yet).
@@ -60,9 +47,7 @@ pub trait Resolver {
 /// A place in the scanned tree (path relative to the root, 1-based line).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Site {
-    /// Path of the file, relative to the scanned root.
     pub file: PathBuf,
-    /// Line of the read, counting from 1.
     pub line: u32,
 }
 
@@ -70,15 +55,11 @@ pub struct Site {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Proposal {
-    /// Name of the environment variable the code reads.
     pub env: String,
-    /// Schema key guessed from the name (prefix removed); a human may prefer another.
     pub key: String,
-    /// Every place in the tree that reads this variable.
     pub sites: Vec<Site>,
     /// A literal default seen beside the read; always `None` for a secret.
     pub default_seen: Option<String>,
-    /// The name looks like it holds a secret, so no default is kept.
     pub secret: bool,
 }
 
@@ -128,7 +109,6 @@ impl Proposal {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 #[non_exhaustive]
 pub struct Proposals {
-    /// New variables to consider, sorted by environment name.
     pub proposals: Vec<Proposal>,
     /// Reads whose name is not a plain string literal.
     pub dynamic: Vec<Site>,
@@ -140,18 +120,14 @@ pub struct Proposals {
     pub known: usize,
     /// Env names whose guessed key the schema uses for a different env: decide these by hand.
     pub conflicts: Vec<String>,
-    /// Number of source files read.
     pub files: usize,
-    /// Number of look-alike reads found in the text, before any was confirmed.
     pub candidates: usize,
-    /// Which language was scanned.
     pub language: Language,
     /// Source files of the language that were not read: the scan is partial while this is not empty.
     pub skipped: Vec<PathBuf>,
 }
 
 impl Proposals {
-    /// True when some call was unresolved or some file skipped, so variables may be missing.
     pub fn is_partial(&self) -> bool {
         self.unresolved > 0 || !self.skipped.is_empty()
     }
@@ -278,15 +254,8 @@ pub fn scan_lang(
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum AcceptError {
-    /// `accept` was asked for a variable that no proposal has.
     #[error("no proposal for `{env}`; proposed: {}", known.join(", "))]
-    Unknown {
-        /// The name that was asked for.
-        env: String,
-        /// The names that are proposed.
-        known: Vec<String>,
-    },
-    /// Adding the value to the schema text failed.
+    Unknown { env: String, known: Vec<String> },
     #[error(transparent)]
     Edit(#[from] configurant::schema_edit::SchemaEditError),
 }

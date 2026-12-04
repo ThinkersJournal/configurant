@@ -21,13 +21,9 @@ use redactant::PLACEHOLDER as REDACTED;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Layer {
-    /// The schema's defaults.
     Default,
-    /// The configuration file.
     File,
-    /// Environment variables.
     Env,
-    /// Command-line arguments.
     Cli,
     /// Secrets a source supplied ([`Loader::resolved`]); below the environment, which overrides it.
     Source,
@@ -64,7 +60,6 @@ pub struct Loader<'a> {
 }
 
 impl<'a> Loader<'a> {
-    /// A loader over `schema` with no file, environment, arguments or modules yet.
     pub fn new(schema: &'a Schema) -> Self {
         Loader {
             schema,
@@ -756,9 +751,7 @@ pub(crate) fn check_value(
 
 /// A type that can be read out of a [`Value`].
 pub trait FromValue: Sized {
-    /// The type name used in the error when a value is of another type.
     const EXPECTED: &'static str;
-    /// Convert a loaded value, or `None` if it is of another type.
     fn from_value(v: &Value) -> Option<Self>;
 }
 
@@ -826,7 +819,6 @@ pub struct Config {
 }
 
 impl Config {
-    /// The schema this configuration was loaded against.
     pub fn schema(&self) -> &Schema {
         &self.schema
     }
@@ -995,11 +987,9 @@ impl fmt::Debug for Config {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ExplainLine {
-    /// Which layer set it.
     pub origin: Origin,
     /// The value as shown (`<redacted>` for a secret).
     pub shown: String,
-    /// This layer's value is the one in force.
     pub wins: bool,
 }
 
@@ -1007,21 +997,15 @@ pub struct ExplainLine {
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct Explanation {
-    /// The dotted key explained.
     pub key: String,
-    /// The type the schema gives the key.
     pub ty: ValueType,
-    /// The schema's description of the key.
     pub description: String,
-    /// The schema marks it secret, so every shown value is redacted.
     pub secret: bool,
-    /// Changing it needs a restart.
     pub restart: bool,
     /// The `<source>:<reference>` a secret declares (a reference, not a value).
     pub source: Option<String>,
     /// Why this port may be below 1024, when the schema key declares it.
     pub privileged: Option<String>,
-    /// Every layer that set the key; empty if none did.
     pub chain: Vec<ExplainLine>,
 }
 
