@@ -7,3 +7,5 @@ ROADMAP row 8: a CI job runs NVDA against `configurant-gui` and checks what it s
 ROADMAP row 39: schema, fragment and configuration text larger than `MAX_TEXT_BYTES` (1 MiB) is refused by name before parsing (new `SchemaError::TooLarge`). `tests/known_bad_hostile.rs` drives mutated and deeply nested input through load, migrate and the editor; it found no panic.
 
 ROADMAP row 38: `docs/THREAT-MODEL.md`.
+
+ROADMAP row 35: `docs/GUIDE.md` (loading, every load error, exit codes).

@@ -61,7 +61,7 @@ redaction with leak tests, `explain`, migrations, five front ends, CI on Linux a
 | # | Gap | Evidence | State |
 |---|---|---|---|
 | 34 | Saving a config file is not atomic: a crash or full disk mid-write leaves a truncated file | `save_with_backup` and `migrate --write` call `std::fs::write` on the target | done (this branch) |
-| 35 | A user guide: loading a file and the environment, what each error means, CLI exit codes | the README hello-world loads schema defaults only; no error reference | open |
+| 35 | A user guide: loading a file and the environment, what each error means, CLI exit codes | the README hello-world loads schema defaults only; no error reference | done (this branch): `docs/GUIDE.md`, its program run by `tests/guide_example.rs` |
 | 36 | Every public item documented, enforced by `missing_docs` | text count: about 72 of 372 `pub` items have no doc comment (not compiler-checked) | open |
 | 37 | Upgrade guide and compatibility promise | breaking changes are only inside `CHANGELOG.md` | open |
 | 38 | Threat note: untrusted schema or config file, module trust, `Plan` execution, same-user limit | `SECURITY.md` lists scope only | done (this branch): `docs/THREAT-MODEL.md` |
