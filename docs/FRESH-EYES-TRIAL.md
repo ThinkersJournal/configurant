@@ -12,7 +12,8 @@
 
 ## After the trial
 
-README text only (and the one comment in `examples/quickstart.rs`, which must match the README):
+Documentation text only (the README, the crate description and crate-level doc comment, and the one comment in
+`examples/quickstart.rs`, which must match the README):
 
 - Report 1, 2: the layering comment was wrong. Fixed; new section "In your own project" shows `.env`, `.cli`, `.file`.
 - Report 3 to 7: the new section shows a schema file, the types, the flag form, the file form and `explain`.

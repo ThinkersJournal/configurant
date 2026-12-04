@@ -95,7 +95,9 @@ shim, so give `--server` its full path. A proposal is not marked `required`; che
 Each value in the schema takes: `key`, `type`, `default`, `min`, `max`, `choices`, `description`, `prompt`, `hint`, `example`, `section`, `advanced`, `secret`, `env`, `source`, `flag`, `restart`, `provider`, `privileged`, `required`. An unknown field is an error that lists these.
 
 Schema-first configuration for Rust projects. Declare every value once in `configurant.toml`; the
-library layers **default < file < environment < command line**, validates with named errors, and
+library takes the schema defaults and whatever file text, environment map and argument list your code hands to the
+`Loader` (it reads none of them itself), applies them in the order **default < file < environment < command line**,
+validates with named errors, and
 `explain`s where each value came from. **No generated code**: the schema is a plain file that tools
 and humans can edit, and the application reads values through the library. **Secrets are enforced**:
 never printed, never read from a file or a flag; they come from the environment, or from a named `source` that `configurant-secrets` fetches (the environment still wins).

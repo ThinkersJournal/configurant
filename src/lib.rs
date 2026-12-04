@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! ConfigurAnt: schema-first configuration. A project declares its values in `configurant.toml`;
-//! this library parses the schema, layers values (default < file < environment < command line),
+//! this library parses the schema, layers the values the caller hands to [`Loader`] (default < file <
+//! environment < command line; it reads no file, environment variable or argument by itself),
 //! validates them with named errors, and explains where each value came from. It generates no
 //! code, and a value marked `secret` is never printed. See `README.md` and `docs/DESIGN.md`.
 #![forbid(unsafe_code)]
