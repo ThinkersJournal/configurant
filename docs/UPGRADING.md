@@ -25,6 +25,7 @@ Read every section above the line you are leaving.
 
 | Upgrading to | Who is affected | Do |
 |---|---|---|
+| 0.10 | Code using `configurant::persistant` | Move your own `persistant` dependency to 0.21 and read its 0.20.0 and 0.21.0 changelog entries (`persistant-sqlx` no longer enables sqlx's `chrono` feature). |
 | 0.9 | Code using `configurant::persistant`, and deployments that open a SQL database through it | Move your own `persistant` dependency to 0.19. For a server without TLS add `?sslmode=disable` (MySQL: `?ssl-mode=DISABLED`) to its URL. |
 | 0.8 | Code using `configurant::persistant` (persistant 0.17) | Replace the deprecated `Endpoint::Url` with `Endpoint::Secret(ConnectionSecret::literal(url))` or `Endpoint::url_env(name)`. |
 | 0.7 | `Config::deserialize` users | A table with nothing set is no longer created: an `Option` struct is now `None`; mark a non-`Option` struct whose keys can all be unset `#[serde(default)]`. |
