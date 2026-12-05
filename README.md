@@ -8,26 +8,101 @@ project = { name = "app", version = "1", summary = "demo", schema_version = 1 }
 value = [{ key = "server.port", type = "int", default = 8080, description = "port" }]
 "#;
     let schema = Schema::parse(toml).unwrap();
-    let c = Loader::new(&schema).build().unwrap(); // default < file < env < command line
+    let c = Loader::new(&schema).build().unwrap(); // no file, env or arguments handed in: defaults only
     assert_eq!(c.get::<i64>("server.port").unwrap(), 8080);
 }
 ```
 
 Install with `cargo add configurant`, paste it into `src/main.rs` and `cargo run`. It prints nothing: it succeeds when the
-assertion holds. The comment is the layering order (a later source overrides an earlier one): the value is `8080` here
-because only the schema's default is set; a `--flag`, an environment variable or a config file would change it. The
+assertion holds. **The library reads nothing by itself**: the value is `8080` because only the schema's default was given
+to it. A flag, an environment variable or a file changes it only when you hand that layer to the `Loader` (below). The
 `persistant` features are optional and off by default. This snippet is `examples/quickstart.rs`; CI runs it
 (`tests/quickstart_example.rs`), so it cannot go stale.
+
+## In your own project
+
+Put the schema in `configurant.toml` beside `Cargo.toml`:
+
+```toml
+[project]
+name = "app"
+version = "1.0.0"
+summary = "demo"
+schema_version = 1
+
+[[value]]
+key = "server.port"
+type = "int"            # string, int, float, bool, path, enum (with `choices`) or list
+default = 8000
+env = "APP_PORT"
+flag = "--port"         # written with the dashes; a value without `flag` has no command-line flag
+description = "listen port"
+
+[[value]]
+key = "api.token"
+type = "string"
+secret = true           # environment (or `source`) only: no default, file or flag
+env = "API_TOKEN"
+description = "API token"
+```
+
+Hand each layer to the loader (**default < file < environment < command line**; add `use std::collections::BTreeMap;`):
+
+```rust
+let schema = Schema::parse(include_str!("../configurant.toml"))?;
+let environment: BTreeMap<String, String> = std::env::vars_os()
+    .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)))
+    .collect();
+let mut loader = Loader::new(&schema)
+    .env(environment)
+    .cli(std::env::args().skip(1).collect()); // without the program name; only the schema's flags
+if let Ok(text) = std::fs::read_to_string("app.toml") {
+    loader = loader.file("app.toml", &text); // the file's text, not its path
+}
+let config = loader.build()?;
+let port: i64 = config.get("server.port")?;
+let token: String = config.get("api.token")?; // an error if API_TOKEN is not set
+println!("{}", config.explain("server.port")?); // every layer, and which one won
+```
+
+The configuration file `app.toml` nests by the dots in the key:
+
+```toml
+[server]
+port = 9000
+```
+
+A complete program, with each error explained, is in the [user guide](https://github.com/ThinkersJournal/configurant/blob/main/docs/GUIDE.md).
+(`read_to_string(..).ok()` above ignores an unreadable file; the guide's program reports it.)
+
+## Propose a schema from existing code
+
+`cargo install configurant-scan` (a separate install). Start with a `configurant.toml` holding only the `[project]`
+table, install the language server (`rust-analyzer`; `pyright-langserver` for Python; `typescript-language-server`,
+with `@types/node` in the project, for TypeScript), then:
+
+```
+configurant-scan configurant.toml --root . --lang python                      # prints proposals
+configurant-scan configurant.toml --root . --lang python --accept APP_PORT --write
+```
+
+If you name the server yourself with `--server`, its arguments are no longer added for you: add
+`--server-arg=--stdio` for the Python and TypeScript servers, or the scan times out. On Windows, npm installs a `.cmd`
+shim, so give `--server` its full path. A proposal is not marked `required`; check that yourself.
+
+## Reference
 
 Each value in the schema takes: `key`, `type`, `default`, `min`, `max`, `choices`, `description`, `prompt`, `hint`, `example`, `section`, `advanced`, `secret`, `env`, `source`, `flag`, `restart`, `provider`, `privileged`, `required`. An unknown field is an error that lists these.
 
 Schema-first configuration for Rust projects. Declare every value once in `configurant.toml`; the
-library layers **default < file < environment < command line**, validates with named errors, and
+library takes the schema defaults and whatever file text, environment map and argument list your code hands to the
+`Loader` (it reads none of them itself), applies them in the order **default < file < environment < command line**,
+validates with named errors, and
 `explain`s where each value came from. **No generated code**: the schema is a plain file that tools
 and humans can edit, and the application reads values through the library. **Secrets are enforced**:
 never printed, never read from a file or a flag; they come from the environment, or from a named `source` that `configurant-secrets` fetches (the environment still wins).
 
-The commands below need the binary: `cargo install configurant` (the examples are in the [repository](https://github.com/ThinkersJournal/configurant/tree/main/examples); the other crates are `configurant-tui`, `configurant-gui` and `configurant-scan`).
+The commands below need the binary: `cargo install configurant`. The `examples/` files they name are not in the published crate: clone the [repository](https://github.com/ThinkersJournal/configurant) or use your own schema. `configurant-tui`, `configurant-gui` and `configurant-scan` are separate installs.
 
 ```
 configurant check   examples/configurant.toml
