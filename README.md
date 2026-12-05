@@ -32,7 +32,7 @@ schema_version = 1
 
 [[value]]
 key = "server.port"
-type = "int"            # string, int, float, bool, path, enum (with `choices`) or list
+type = "int"            # string, int, float, bool, path, enum (with `choices`) or list; tables and maps use [[table]] / [[map]]
 default = 8000
 env = "APP_PORT"
 flag = "--port"         # written with the dashes; a value without `flag` has no command-line flag
