@@ -15,3 +15,5 @@ A Python `os.environ["X"]` read with no default at any read is proposed as `requ
 The README's "In your own project" code and schema are now built and compared in the tests (`tests/own_project`). ROADMAP row 45.
 
 The README's `type` comment now says that tables and maps are declared with `[[table]]` and `[[map]]`, not as a `type`.
+
+The locked `httpant` moves from 0.9.0 to 0.9.6; the requirement is unchanged.
