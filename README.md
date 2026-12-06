@@ -32,7 +32,7 @@ schema_version = 1
 
 [[value]]
 key = "server.port"
-type = "int"            # string, int, float, bool, path, enum (with `choices`) or list
+type = "int"            # string, int, float, bool, path, enum (with `choices`) or list; tables and maps use [[table]] / [[map]]
 default = 8000
 env = "APP_PORT"
 flag = "--port"         # written with the dashes; a value without `flag` has no command-line flag
@@ -86,9 +86,8 @@ configurant-scan configurant.toml --root . --lang python                      # 
 configurant-scan configurant.toml --root . --lang python --accept APP_PORT --write
 ```
 
-If you name the server yourself with `--server`, its arguments are no longer added for you: add
-`--server-arg=--stdio` for the Python and TypeScript servers, or the scan times out. On Windows, npm installs a `.cmd`
-shim, so give `--server` its full path. A proposal is not marked `required`; check that yourself.
+After 0.8.14, `--server <path>` to the default server keeps its `--stdio`, and on Windows npm's `.cmd` shim is found on
+`PATH`. In 0.8.14 and earlier, add `--server-arg=--stdio` and give `--server` the shim's full path. From the next release, a Python `os.environ["X"]` read with no default anywhere is proposed as `required`; other proposals, and every proposal in 0.8.14 and earlier, are not marked, so check that yourself.
 
 ## Reference
 

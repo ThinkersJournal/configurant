@@ -330,6 +330,26 @@ fn the_report_names_partial_and_never_carries_a_secret_default() {
     assert!(!r.contains("hunter2-canary"));
 }
 
+#[test]
+fn the_report_says_where_the_unresolved_calls_are() {
+    let t = Tree::new(
+        "where",
+        &[(
+            "src/main.rs",
+            "fn f() {
+ let _ = std::env::var(\"X_Y\");
+
+ let _ = std::env::var(\"Z_W\");
+}
+",
+        )],
+    );
+    let p = scan(&t.0, &schema(), &mut Fixed(Ok(None))).unwrap();
+    let r = p.report();
+    let line = r.lines().find(|l| l.starts_with("PARTIAL")).unwrap();
+    assert!(line.contains("src/main.rs:2, src/main.rs:4"), "{line}");
+}
+
 const PY_OS: &str = "/x/pyright/dist/typeshed-fallback/stdlib/os/__init__.pyi";
 const NODE_PROCESS: &str = "/x/node_modules/@types/node/process.d.ts";
 
@@ -436,4 +456,39 @@ fn a_typescript_look_alike_is_rejected() {
     let t = Tree::new("tsown", &[("a.ts", "process.env.NOT_ENV;\n")]);
     let p = scan_lang(&t.0, &schema(), &mut at("/p/a.ts"), Language::TypeScript).unwrap();
     assert_eq!((p.proposals.len(), p.rejected), (0, 1));
+}
+
+#[test]
+fn a_python_subscript_read_with_no_default_anywhere_is_required() {
+    let t = Tree::new(
+        "required",
+        &[(
+            "app.py",
+            "import os
+a = os.environ[\"APP_MUST\"]
+b = os.environ.get(\"APP_MAY\")
+c = os.environ[\"APP_HAS\"]
+d = os.getenv(\"APP_HAS\", \"x\")
+e = os.environ[\"APP_TOKEN\"]
+f = os.getenv(\"APP_TOKEN\", \"canary\")
+",
+        )],
+    );
+    let mut py = Fixed(Ok(Some(PY_OS.into())));
+    let p = scan_lang(&t.0, &schema(), &mut py, Language::Python).unwrap();
+    let required: Vec<_> = p
+        .proposals
+        .iter()
+        .filter(|p| p.required)
+        .map(|p| p.env.as_str())
+        .collect();
+    assert_eq!(required, ["APP_MUST"]);
+    assert!(
+        p.report()
+            .lines()
+            .any(|l| l.contains("APP_MUST") && l.contains("(required)"))
+    );
+    let out = p.accept(SCHEMA, &["APP_MUST".to_owned()]).unwrap();
+    let s = Schema::parse(&out).unwrap();
+    assert!(s.get("app.must").unwrap().required);
 }

@@ -29,6 +29,8 @@ pub struct NewValue {
     pub choices: Vec<String>,
     /// Declare it secret.
     pub secret: bool,
+    /// Declare that loading fails if no source sets it.
+    pub required: bool,
 }
 
 impl NewValue {
@@ -42,6 +44,7 @@ impl NewValue {
             default: None,
             choices: Vec::new(),
             secret: false,
+            required: false,
         }
     }
 }
@@ -86,6 +89,9 @@ pub fn add_value(schema_text: &str, new: &NewValue) -> Result<String, SchemaEdit
     t["description"] = value(new.description.as_str());
     if new.secret {
         t["secret"] = value(true);
+    }
+    if new.required {
+        t["required"] = value(true);
     }
     if let Some(e) = &new.env {
         t["env"] = value(e.as_str());
