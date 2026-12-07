@@ -70,14 +70,46 @@ fn trailing_newline_shapes_are_trimmed_once_and_never_shown() {
 }
 
 #[test]
-fn an_empty_file_and_a_newline_only_file_give_an_empty_secret_not_a_leak() {
-    // Documents the current behaviour: the source does not judge emptiness; it hands over "" and says nothing.
+fn an_empty_file_and_a_newline_only_file_are_refused_with_advice_unless_allowed() {
+    // PM decision 2026-12-07: an empty secret is almost always a mistake, so fail closed.
     let d = tempfile::tempdir().unwrap();
-    for (name, bytes) in [("empty", &b""[..]), ("nl", b"\n"), ("crlf", b"\r\n")] {
+    for (name, bytes) in [
+        ("empty", &b""[..]),
+        (
+            "nl", b"
+",
+        ),
+        (
+            "crlf", b"
+",
+        ),
+    ] {
         put(d.path(), name, bytes);
         let got = FileSource::new(d.path()).fetch(name);
-        assert!(got.is_ok_and(|v| v.expose().is_empty()), "{name}");
+        assert_eq!(got.err(), Some(SourceFailure::Empty), "{name}");
+        let said = SourceFailure::Empty.to_string();
+        assert!(said.contains("CONFIGURANT_ALLOW_EMPTY_SECRETS=1"), "{said}");
+        // the explicit opt-in, by builder and by environment
+        let allowed = FileSource::new(d.path()).allow_empty(true).fetch(name);
+        assert!(allowed.is_ok_and(|v| v.expose().is_empty()), "{name}");
+        let env = std::collections::BTreeMap::from([
+            (
+                FileSource::DIR_ENV.to_owned(),
+                d.path().display().to_string(),
+            ),
+            (FileSource::ALLOW_EMPTY_ENV.to_owned(), "1".to_owned()),
+        ]);
+        let from_env = FileSource::from_env(&env).unwrap().fetch(name);
+        assert!(from_env.is_ok_and(|v| v.expose().is_empty()), "{name}");
     }
+    // a file with a value is untouched by the rule
+    put(
+        d.path(),
+        "full",
+        b"x
+",
+    );
+    assert!(FileSource::new(d.path()).fetch("full").is_ok());
 }
 
 #[test]
