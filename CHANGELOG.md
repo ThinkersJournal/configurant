@@ -2,6 +2,8 @@
 
 ## 0.11.0 — **BREAKING**: an empty secret file is refused; scan and secrets probes; README fixes
 
+Requires `serde_json` 1.0.157, which fixes the two published advisories RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
+
 **Breaking:** the `file` secret source now refuses an empty secret file (`SourceFailure::Empty`). To opt in to empty files: `FileSource::allow_empty(true)`, or set `CONFIGURANT_ALLOW_EMPTY_SECRETS=1` when the source is built by `FileSource::from_env`. A file holding a value is unchanged. Known-bad test with mutation: empty, newline-only and CRLF-only files, the opt-in by builder and by environment.
 
 Also eleven known-bad tests for `configurant-scan` and `configurant-secrets` (literal defaults beside secret names reach no output; non-text source and hostile server replies are errors without contents; unknown `--accept` names list the proposals and write nothing; trailing newline shapes, directory in place of the file). One fix: `AcceptError::Unknown` read "proposed: " with an empty list when nothing was proposed; it now says "nothing is proposed".
