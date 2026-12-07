@@ -300,7 +300,7 @@ pub fn scan_lang(
 #[non_exhaustive]
 pub enum AcceptError {
     /// `accept` was asked for a variable that no proposal has.
-    #[error("no proposal for `{env}`; proposed: {}", known.join(", "))]
+    #[error("no proposal for `{env}`; {}", proposed_names(known))]
     Unknown {
         /// The name that was asked for.
         env: String,
@@ -310,6 +310,15 @@ pub enum AcceptError {
     /// Adding the value to the schema text failed.
     #[error(transparent)]
     Edit(#[from] configurant::schema_edit::SchemaEditError),
+}
+
+/// The tail of the `Unknown` message: the names, or a plain statement that there are none.
+fn proposed_names(known: &[String]) -> String {
+    if known.is_empty() {
+        "nothing is proposed".to_owned()
+    } else {
+        format!("proposed: {}", known.join(", "))
+    }
 }
 
 impl Proposals {

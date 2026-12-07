@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.0 — **BREAKING**: an empty secret file is refused; scan and secrets probes; README fixes
+
+Requires `serde_json` 1.0.157, which fixes the two published advisories RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
+
+**Breaking:** the `file` secret source now refuses an empty secret file (`SourceFailure::Empty`). To opt in to empty files: `FileSource::allow_empty(true)`, or set `CONFIGURANT_ALLOW_EMPTY_SECRETS=1` when the source is built by `FileSource::from_env`. A file holding a value is unchanged. Known-bad test with mutation: empty, newline-only and CRLF-only files, the opt-in by builder and by environment.
+
+Also eleven known-bad tests for `configurant-scan` and `configurant-secrets` (literal defaults beside secret names reach no output; non-text source and hostile server replies are errors without contents; unknown `--accept` names list the proposals and write nothing; trailing newline shapes, directory in place of the file). One fix: `AcceptError::Unknown` read "proposed: " with an empty list when nothing was proposed; it now says "nothing is proposed".
+
+Documentation only. A second stranger (a Sonnet subagent, README only, crates.io 0.10.1) found every earlier complaint answered and listed five new spots: the "In your own project" snippet did not say it needs the `use` line and a `main` returning `Result`; the Status line still said 0.8.x; the scanner paragraph carried 0.8.14 and "next release" wording; the `project --format` values were not named. All four fixed in prose outside the code blocks that CI builds. Not changed: whether `explain` on the command line can take a config file (not verified); `docs/FRESH-EYES-TRIAL.md` records the trial.
+
 ## 0.10.1 — CI
 
 Moved the pinned `actions/checkout` to v7.0.1 and `actions/setup-node` to v7.2.0, which run on Node 24.
