@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1 — test: `configurant explain --file`
+
+A test runs `explain --file`: the file layers above the default and below the environment, and a secret written in the file is refused without being echoed. Checked by dropping the file load in `explain`: the test fails.
+
 ## 0.11.0 — **BREAKING**: an empty secret file is refused; scan and secrets probes; README fixes
 
 Requires `serde_json` 1.0.157, which fixes the two published advisories RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
