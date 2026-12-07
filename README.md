@@ -46,7 +46,7 @@ env = "API_TOKEN"
 description = "API token"
 ```
 
-Hand each layer to the loader (**default < file < environment < command line**; add `use std::collections::BTreeMap;`):
+Hand each layer to the loader (**default < file < environment < command line**; add `use std::collections::BTreeMap;` and `use configurant::{Loader, Schema};`; the `?` needs a `main` that returns `Result<(), Box<dyn std::error::Error>>`):
 
 ```rust
 let schema = Schema::parse(include_str!("../configurant.toml"))?;
@@ -86,8 +86,7 @@ configurant-scan configurant.toml --root . --lang python                      # 
 configurant-scan configurant.toml --root . --lang python --accept APP_PORT --write
 ```
 
-After 0.8.14, `--server <path>` to the default server keeps its `--stdio`, and on Windows npm's `.cmd` shim is found on
-`PATH`. In 0.8.14 and earlier, add `--server-arg=--stdio` and give `--server` the shim's full path. From the next release, a Python `os.environ["X"]` read with no default anywhere is proposed as `required`; other proposals, and every proposal in 0.8.14 and earlier, are not marked, so check that yourself.
+`--server <path>` to the default server keeps its `--stdio`, and on Windows npm's `.cmd` shim is found on `PATH`. A Python `os.environ["X"]` read with no default anywhere is proposed as `required`; other proposals are not marked, so check that yourself. Versions 0.8.14 and earlier need `--server-arg=--stdio` and the shim's full path in `--server`.
 
 ## Reference
 
@@ -108,7 +107,7 @@ configurant check   examples/configurant.toml
 configurant describe examples/configurant.toml
 configurant migrate examples/configurant.toml app.toml --from 1   # prints; --write saves app.toml.bak first
 configurant json-schema examples/configurant.toml > configurant.schema.json   # for editors (taplo, Even Better TOML); secrets left out
-configurant project examples/configurant.toml --format wrangler   # a host's settings block (env, wrangler, compose); secrets named, never printed
+configurant project examples/configurant.toml --format wrangler   # a host's settings block (`--format env`, `wrangler` or `compose`); secrets named, never printed
 DEMO_PORT=9000 configurant explain examples/configurant.toml server.port -- --port 9100
 ```
 
@@ -125,7 +124,7 @@ a computed name at the call inside the helper, so it is counted and not checked,
 a key built with `format!` or held in a variable is the same; another type's method named `value`, `rows` or
 `explain` with a string argument is reported as if it were ours.
 
-Status: 0.8.x (pre-1.0; a breaking change moves the second number). Schema, layering, validation, `explain`, serde struct binding, config-file migrations and the module
+Status: 0.10.x (pre-1.0; a breaking change moves the second number). Schema, layering, validation, `explain`, serde struct binding, config-file migrations and the module
 interface exist, and the PersistAnt module is behind the `persistant` feature; `configurant-tui` and `configurant-gui` edit a file with review and backup, `configurant-scan` proposes values. Design:
 [docs/DESIGN.md](https://github.com/ThinkersJournal/configurant/blob/main/docs/DESIGN.md); why not figment/config/clap/confy: [docs/PRIOR-ART.md](https://github.com/ThinkersJournal/configurant/blob/main/docs/PRIOR-ART.md).
 Loading a file and the environment, what each error means, and exit codes: [docs/GUIDE.md](https://github.com/ThinkersJournal/configurant/blob/main/docs/GUIDE.md).

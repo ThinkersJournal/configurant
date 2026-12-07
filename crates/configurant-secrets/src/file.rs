@@ -16,6 +16,7 @@ use crate::{SecretSource, SecretValue, SourceFailure};
 #[derive(Debug, Clone)]
 pub struct FileSource {
     dir: PathBuf,
+    allow_empty: bool,
 }
 
 impl FileSource {
@@ -23,19 +24,36 @@ impl FileSource {
     /// no machine path.
     pub const DIR_ENV: &'static str = "CONFIGURANT_SECRETS_DIR";
 
+    /// The environment variable that, set to `1`, lets [`from_env`](Self::from_env) accept empty secret files.
+    pub const ALLOW_EMPTY_ENV: &'static str = "CONFIGURANT_ALLOW_EMPTY_SECRETS";
+
     /// The largest file read, in bytes.
     pub const MAX_BYTES: usize = 64 * 1024;
 
     /// A source reading files from `dir`; nothing is checked until a fetch.
     pub fn new(dir: impl Into<PathBuf>) -> Self {
-        FileSource { dir: dir.into() }
+        FileSource {
+            dir: dir.into(),
+            allow_empty: false,
+        }
+    }
+
+    /// Accept a file that holds nothing (or only a newline). Off by default: an empty secret is refused as
+    /// [`SourceFailure::Empty`].
+    #[must_use]
+    pub fn allow_empty(mut self, allow: bool) -> Self {
+        self.allow_empty = allow;
+        self
     }
 
     /// The source for the directory `env` names, or `None` when [`DIR_ENV`](Self::DIR_ENV) is unset or empty.
     pub fn from_env(env: &BTreeMap<String, String>) -> Option<Self> {
         env.get(Self::DIR_ENV)
             .filter(|dir| !dir.is_empty())
-            .map(FileSource::new)
+            .map(|dir| {
+                FileSource::new(dir)
+                    .allow_empty(env.get(Self::ALLOW_EMPTY_ENV).is_some_and(|v| v == "1"))
+            })
     }
 }
 
@@ -70,7 +88,7 @@ impl SecretSource for FileSource {
         if !path.starts_with(&dir) || path == dir {
             return Err(SourceFailure::Denied);
         }
-        read_private(&path)
+        read_private(&path, self.allow_empty)
     }
 }
 
@@ -82,7 +100,7 @@ fn not_found_or_denied(e: std::io::Error) -> SourceFailure {
     }
 }
 
-fn read_private(path: &Path) -> Result<SecretValue, SourceFailure> {
+fn read_private(path: &Path, allow_empty: bool) -> Result<SecretValue, SourceFailure> {
     let file = std::fs::File::open(path).map_err(not_found_or_denied)?;
     // Asked of the open handle, not the path, so the file cannot change between the check and the read.
     let meta = file.metadata().map_err(not_found_or_denied)?;
@@ -108,5 +126,8 @@ fn read_private(path: &Path) -> Result<SecretValue, SourceFailure> {
         .strip_suffix("\r\n")
         .or_else(|| text.strip_suffix('\n'))
         .unwrap_or(text);
+    if text.is_empty() && !allow_empty {
+        return Err(SourceFailure::Empty);
+    }
     Ok(SecretValue::new(text))
 }
