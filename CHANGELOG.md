@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.1 — CI
+
+Moved the pinned `actions/checkout` to v7.0.1 and `actions/setup-node` to v7.2.0, which run on Node 24.
+The v4 pins target the deprecated Node 20. No crate code changes.
+
 ## 0.10.0 — **BREAKING**: `persistant` 0.21.0; configurant-scan fixes
 
 The `persistant` requirement moves from 0.19.0 to 0.21.0 (`unisql` 0.28.0). Its types are part of `configurant::persistant`, so a program that names `persistant` itself must move with it.
