@@ -181,3 +181,35 @@ fn migrate_carries_a_mounted_fragments_options_with_mount_and_refuses_a_bad_moun
     assert!(text(&o).contains("cannot read"), "{}", text(&o));
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn explain_layers_a_config_file_below_the_environment_and_never_echoes_a_secret_in_it() {
+    let dir = std::env::temp_dir().join(format!("configurant-explain-file-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("app.toml");
+    std::fs::write(&file, "[server]\nport = 8500\n").unwrap();
+    let f = file.to_str().unwrap();
+
+    let o = run(&["explain", SCHEMA, "server.port", "--file", f], &[]);
+    assert!(o.status.success(), "{}", text(&o));
+    let t = text(&o);
+    assert!(t.contains("8500") && t.contains("app.toml"), "{t}");
+    assert!(t.rfind("8500") > t.rfind("8080"), "file above default: {t}");
+
+    let o = run(
+        &["explain", SCHEMA, "server.port", "--file", f],
+        &[("DEMO_PORT", "9000")],
+    );
+    assert!(o.status.success(), "{}", text(&o));
+    let t = text(&o);
+    assert!(t.rfind("9000") > t.rfind("8500"), "env above file: {t}");
+
+    std::fs::write(&file, format!("[db]\npassword = \"{SECRET}\"\n")).unwrap();
+    let o = run(&["explain", SCHEMA, "db.password", "--file", f], &[]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(
+        !text(&o).contains(SECRET),
+        "a secret in the file was echoed"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
