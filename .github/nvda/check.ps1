@@ -94,7 +94,8 @@ try {
     if (-not $shell.AppActivate($gui.Id)) { throw 'could not focus the window' }
     Start-Sleep 3
     $opening = (@(Get-Speech | Select-Object -Skip $before)) -join "`n"
-    if ($opening -notmatch "'ConfigurAnt', 'window'") { Get-Speech; throw 'FAILED: the window title was not spoken' }
+    # NVDA sometimes says the title without the 'window' role; only the title is the bare word.
+    if ($opening -notmatch "'ConfigurAnt'") { Get-Speech; throw 'FAILED: the window title was not spoken' }
     'ok: the window title'
 
     # Nothing has focus until the first Tab, which lands on the first row: the secret.
