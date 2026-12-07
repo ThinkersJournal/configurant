@@ -246,7 +246,7 @@ fn accepting_when_nothing_is_proposed_says_so_instead_of_an_empty_list() {
     assert!(e.contains("APP_HOST"));
     assert!(
         !e.trim_end().ends_with(':') && !e.trim_end().ends_with("proposed;"),
-        "an empty list of names reads as a suggestion with nothing in it: {e:?}"
+        "an empty list of names reads as a suggestion with nothing in it"
     );
-    assert!(e.contains("none") || e.contains("nothing"), "{e:?}");
+    assert!(e.contains("none") || e.contains("nothing"));
 }

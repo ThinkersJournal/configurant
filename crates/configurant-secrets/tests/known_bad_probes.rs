@@ -12,7 +12,14 @@ use configurant_secrets::{FileSource, SecretSource, SecretValue, SourceFailure, 
 const CANARY: &str = "hunter2-canary";
 
 fn put(dir: &Path, name: &str, bytes: &[u8]) {
-    std::fs::write(dir.join(name), bytes).unwrap();
+    let path = dir.join(name);
+    std::fs::write(&path, bytes).unwrap();
+    // The source refuses a group- or world-readable file on Unix.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    }
 }
 
 fn schema_for(reference: &str) -> Schema {
@@ -73,17 +80,7 @@ fn trailing_newline_shapes_are_trimmed_once_and_never_shown() {
 fn an_empty_file_and_a_newline_only_file_are_refused_with_advice_unless_allowed() {
     // PM decision 2026-12-07: an empty secret is almost always a mistake, so fail closed.
     let d = tempfile::tempdir().unwrap();
-    for (name, bytes) in [
-        ("empty", &b""[..]),
-        (
-            "nl", b"
-",
-        ),
-        (
-            "crlf", b"
-",
-        ),
-    ] {
+    for (name, bytes) in [("empty", &b""[..]), ("nl", b"\n"), ("crlf", b"\r\n")] {
         put(d.path(), name, bytes);
         let got = FileSource::new(d.path()).fetch(name);
         assert_eq!(got.err(), Some(SourceFailure::Empty), "{name}");
@@ -103,12 +100,7 @@ fn an_empty_file_and_a_newline_only_file_are_refused_with_advice_unless_allowed(
         assert!(from_env.is_ok_and(|v| v.expose().is_empty()), "{name}");
     }
     // a file with a value is untouched by the rule
-    put(
-        d.path(),
-        "full",
-        b"x
-",
-    );
+    put(d.path(), "full", b"x\n");
     assert!(FileSource::new(d.path()).fetch("full").is_ok());
 }
 
@@ -152,6 +144,7 @@ fn a_missing_secrets_directory_error_names_no_path_and_the_source_debug_holds_no
         SourceFailure::Unreachable,
         SourceFailure::Invalid,
         SourceFailure::TimedOut,
+        SourceFailure::Empty,
     ] {
         shown.push_str(&format!("{k} {k:?}"));
     }
