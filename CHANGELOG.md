@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.2 — screen-reader CI title check
+
+The `screen-reader` job failed on `main` at 0c41afd: NVDA said the window title without the `window` role, and the
+check required both. It now requires the title alone. Verified against that run's speech: the old pattern rejects it,
+the new one accepts it, and the new one rejects it with the title changed.
+
 ## 0.11.1 — test: `configurant explain --file`
 
 A test runs `explain --file`: the file layers above the default and below the environment, and a secret written in the file is refused without being echoed. Checked by dropping the file load in `explain`: the test fails.
