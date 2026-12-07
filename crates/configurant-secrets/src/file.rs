@@ -39,7 +39,7 @@ impl FileSource {
     }
 
     /// Accept a file that holds nothing (or only a newline). Off by default: an empty secret is refused as
-    /// [`SourceFailure::Empty`], because it is almost always a mistake.
+    /// [`SourceFailure::Empty`].
     #[must_use]
     pub fn allow_empty(mut self, allow: bool) -> Self {
         self.allow_empty = allow;

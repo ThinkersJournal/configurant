@@ -56,8 +56,8 @@ pub enum SourceFailure {
     Unreachable,
     /// The source found something, but it is not usable (too large, not text).
     Invalid,
-    /// The secret is empty. An empty secret is almost always a mistake, so it is refused unless the source is told
-    /// to allow it (for the `file` source, [`FileSource::allow_empty`] or `CONFIGURANT_ALLOW_EMPTY_SECRETS=1`).
+    /// The secret is empty. It is refused unless the source is told to allow it
+    /// (for the `file` source, [`FileSource::allow_empty`] or `CONFIGURANT_ALLOW_EMPTY_SECRETS=1`).
     Empty,
     /// Added by [`resolve`] when the source did not answer in time.
     TimedOut,

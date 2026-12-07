@@ -25,7 +25,7 @@ Read every section above the line you are leaving.
 
 | Upgrading to | Who is affected | Do |
 |---|---|---|
-| next breaking (0.11 if the gate allocates it so) | Deployments whose `file` secret source reads an empty file | An empty secret file is now refused (`SourceFailure::Empty`). Put a value in it, or opt in with `FileSource::allow_empty(true)` or `CONFIGURANT_ALLOW_EMPTY_SECRETS=1`. |
+| 0.11 | Deployments whose `file` secret source reads an empty file | An empty secret file is now refused (`SourceFailure::Empty`). Put a value in it, or opt in with `FileSource::allow_empty(true)` or `CONFIGURANT_ALLOW_EMPTY_SECRETS=1`. |
 | 0.10 | Code using `configurant::persistant` | Move your own `persistant` dependency to 0.21 and read its 0.20.0 and 0.21.0 changelog entries (`persistant-sqlx` no longer enables sqlx's `chrono` feature). |
 | 0.9 | Code using `configurant::persistant`, and deployments that open a SQL database through it | Move your own `persistant` dependency to 0.19. For a server without TLS add `?sslmode=disable` (MySQL: `?ssl-mode=DISABLED`) to its URL. |
 | 0.8 | Code using `configurant::persistant` (persistant 0.17) | Replace the deprecated `Endpoint::Url` with `Endpoint::Secret(ConnectionSecret::literal(url))` or `Endpoint::url_env(name)`. |

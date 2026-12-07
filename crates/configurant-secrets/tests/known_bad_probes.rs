@@ -78,7 +78,6 @@ fn trailing_newline_shapes_are_trimmed_once_and_never_shown() {
 
 #[test]
 fn an_empty_file_and_a_newline_only_file_are_refused_with_advice_unless_allowed() {
-    // PM decision 2026-12-07: an empty secret is almost always a mistake, so fail closed.
     let d = tempfile::tempdir().unwrap();
     for (name, bytes) in [("empty", &b""[..]), ("nl", b"\n"), ("crlf", b"\r\n")] {
         put(d.path(), name, bytes);
