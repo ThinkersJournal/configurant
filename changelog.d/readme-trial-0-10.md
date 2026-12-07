@@ -1,0 +1,3 @@
+kind: README fixes from a second fresh-eyes trial
+---
+Documentation only. A second stranger (a Sonnet subagent, README only, crates.io 0.10.1) found every earlier complaint answered and listed five new spots: the "In your own project" snippet did not say it needs the `use` line and a `main` returning `Result`; the Status line still said 0.8.x; the scanner paragraph carried 0.8.14 and "next release" wording; the `project --format` values were not named. All four fixed in prose outside the code blocks that CI builds. Not changed: whether `explain` on the command line can take a config file (not verified); `docs/FRESH-EYES-TRIAL.md` records the trial.

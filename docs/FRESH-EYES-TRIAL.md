@@ -21,7 +21,7 @@ Documentation text only (the README, the crate description and crate-level doc c
   and how to run it. It also says a proposal is not marked `required`.
 
 The new section's schema, file and loader code were built and run from the README's own text against this branch.
-No second stranger has read the new text. Code gaps are ROADMAP rows 42 to 45.
+A second stranger read it on 2026-12-07 (below). Code gaps are ROADMAP rows 42 to 45.
 
 ## The report, as returned
 
@@ -75,3 +75,7 @@ No second stranger has read the new text. Code gaps are ROADMAP rows 42 to 45.
 - Installing both binaries warned that `pin-project-lite 0.2.17` in their Cargo.lock is yanked.
 
 **Environment:** plain cargo linked fine, so `cg.ps1` was not used (I only printed it). `CARGO_TARGET_DIR` and `--root` stayed inside `<trial>`, with `CARGO_BUILD_JOBS=2`. Cargo's usual shared registry cache was used. Nothing under the projects folder was read.
+
+## Second trial, 2026-12-07 (0.10.1)
+
+A new Sonnet subagent with the README at 00b2621 and crates.io 0.10.1 only; same harness limit as above (not independently checked that it read nothing else). Quickstart, own-project program, layering, `explain`, secret redaction, `check`, `describe`, `migrate`, `json-schema` and `project` worked as written; the scanner stopped at the missing `pyright-langserver`, as the README says. Every complaint of the first trial was answered. New spots (snippet needs the `use` line and a `Result` main, stale Status 0.8.x and 0.8.14 wording, `project --format` values) are fixed in prose. Open, unverified: whether CLI `explain` can take a config file; the scan flow was not run end to end.
