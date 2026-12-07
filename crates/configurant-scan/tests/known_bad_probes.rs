@@ -235,3 +235,18 @@ fn accepting_an_unknown_name_fails_with_the_proposed_names_and_writes_nothing() 
     );
     assert!(!t.0.join("configurant.toml.bak").exists(), "no backup made");
 }
+#[test]
+fn accepting_when_nothing_is_proposed_says_so_instead_of_an_empty_list() {
+    let t = Tree::new("accept-none", &[("src/main.rs", b"fn main() {}\n")]);
+    let p = scan(&t.0, &schema(), &mut Fixed(Some(STD_ENV.into()))).unwrap();
+    let e = p
+        .accept(SCHEMA, &["APP_HOST".to_owned()])
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("APP_HOST"));
+    assert!(
+        !e.trim_end().ends_with(':') && !e.trim_end().ends_with("proposed;"),
+        "an empty list of names reads as a suggestion with nothing in it: {e:?}"
+    );
+    assert!(e.contains("none") || e.contains("nothing"), "{e:?}");
+}

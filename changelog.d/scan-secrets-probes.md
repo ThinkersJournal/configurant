@@ -1,0 +1,3 @@
+kind: scan and secrets hardening probes; `accept` with nothing proposed says so
+---
+Eleven known-bad tests for `configurant-scan` and `configurant-secrets` (literal defaults beside secret names reach no output; non-text source and hostile server replies are errors without contents; unknown `--accept` names list the proposals and write nothing; file secret source trailing newline shapes, directory in place of the file, empty file). Eight were proven by mutation. One real fix: `AcceptError::Unknown` read "proposed: " with an empty list when nothing was proposed; it now says "nothing is proposed". Observed, not changed: an empty secret file is an empty secret, not an error.
