@@ -29,7 +29,7 @@ Docs read: 10 (`README.md`, `docs/DESIGN.md`, `GUI.md`, `PRIOR-ART.md`, `SCAN.md
 | 9 | GUI arrow-key navigation inside the value list | `GUI.md` "does not give" | done: arrows move the focused row, the detail follows (0.5.1) | - |
 | 10 | Scan assist for Python/TypeScript (Rust only so far) | `SCAN.md` q2 | done (#125) | - |
 | 11 | Other modules: ports, paths, logging | spec s4 "Other modules" | done: design `docs/MODULES.md` (#63, 0.5.24); ports P1-P4 (#64, 0.5.25), interface v2 + P5 (#66, 0.5.27), logging L1-L3 (#68, 0.5.29), paths T1-T5 (#70, 0.5.31), patent re-sweep (#72); `synapsed` adopts ports in its own PR (the Synapse lane said yes 2026-10-30) | - |
-| 12 | Further customers: lanes' tooling, direct-backend projects through PersistAnt | spec "First customers" | patches prepared and offered (`docs/adoption/`): synapsed ports, AntSpawn version bump; no patch for lane tooling; each lane decides to merge | - |
+| 12 | Further customers: lanes' tooling, direct-backend projects through PersistAnt | spec "First customers" | done: `synapsed` uses ports (synapse #400) and AntSpawn is on 0.11.3 (read 2026-12-11, `docs/adoption/`); no patch for lane tooling | - |
 | 13 | Export a schema as JSON Schema for editors | `PRIOR-ART.md` (schemars) | done (CireSnave 2026-11-07: "Row 13 is approved."): `Schema::json_schema` and `configurant json-schema <schema>`; secrets left out | - |
 | 14 | Env/CLI list items containing a comma | HANDOFF "Known gaps" | done: backslash escape `\,` (PM 2026-10-25), 0.3.0 | - |
 | 15 | Module validation for schema defaults | HANDOFF "Known gaps" | done: defaults checked by a registered module at load (PM 2026-10-25), 0.4.0 | - |
@@ -41,7 +41,7 @@ Docs read: 10 (`README.md`, `docs/DESIGN.md`, `GUI.md`, `PRIOR-ART.md`, `SCAN.md
 | 21 | Serialisable view-model: `Session` fields, review, plan and an event set (set, unset, next, back, confirm) as serde data, secrets still `<redacted>` | PM wave 0; platform-fit finding (PM 2026-10-28) | done: `configurant::view` (`Driver`, `View`, `Event`, `Reply`), 0.5.10; `next`/`back` events arrive with the step engine, row 26 | - |
 | 22 | Library options as a schema fragment (`Schema::parse_with`, mounts) | `docs/SCHEMA-FRAGMENTS.md` | done: `Schema::parse_with` and `Mount` (0.5.11) | - |
 | 23 | Projection of settings into a form: sections, order and visibility derived from the schema | PM wave 0 | done: `View::sections`, `file_only`, schema `section` and `advanced` (0.5.12) | - |
-| 24 | WebHostAnt options shipped as a fragment | `docs/SCHEMA-FRAGMENTS.md` | fragment prepared and offered (`docs/adoption/webhostant-fragment.patch`); the WebHostAnt lane decides to merge | - |
+| 24 | WebHostAnt options shipped as a fragment | `docs/SCHEMA-FRAGMENTS.md` | done: adopted in WebHostAnt #72 (merged 2026-12-04) | - |
 | 25 | SecretAnt connector (`SecretSource` adapter crate); same as row 4 | `SECRET-SOURCES.md` s4 | done: same as row 4 | - |
 | 26 | Step engine: ordered steps, conditions, back/next, resume; one engine for TUI, GUI and browser | PM wave 0 | done: L, needs 20, 21, 23 (all done); design in `docs/STEP-ENGINE.md`, two PRs: (a) schema `[[step]]` + ordering done (0.5.14); (b) `Wizard` + events + `View.wizard` + resume done (0.5.15); renderers (TUI, GUI, browser) adopt it in their own rows | - |
 | 27 | Hand redaction to RedactAnt and delete our copy (`src/config.rs` `REDACTED` and the substring redaction) | ant-fit finding | done: 0.7.2 (PR pending), redactant 0.1.2 | - |

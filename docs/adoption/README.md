@@ -9,15 +9,15 @@ Neither adds a version number or a changelog fragment: those are the owner's.
 | `antspawn-configurant.patch` | ThinkersJournal/antspawn 7b67676 | `configurant` 0.5.33 to 0.8.11, no source change | `cargo test --lib config_file`: 7 passed (the rest of the suite was not run) |
 | `webhostant-fragment.patch` | ThinkersJournal/WebHostAnt 3ed35f2 | ROADMAP row 24: `CONFIGURANT_FRAGMENT` (health path, wait times, Cloudflare and Render options; no secrets) behind the existing `configurant` feature; `configurant` 0.7.2 to 0.8.11 | `cargo test --features configurant --lib configurant_source`: 8 passed (the rest of the suite was not run) |
 
-## Status, read 2026-12-04
+## Status, read 2026-12-11
 
-| Offer | State | Read from | Ask again |
-|---|---|---|---|
-| WebHostAnt fragment | adopted: WebHostAnt #72 merged 2026-12-04 | GitHub | - |
-| `synapsed` ports | accepted by the Synapse lane (as relayed by the PM), not merged: main f2c462a1 does not use `Ports` | GitHub | 2026-12-11 |
-| AntSpawn version bump | pending: main 7b67676 still has `configurant = "0.5.33"`; no reply recorded here | GitHub | 2026-12-11 |
+All three offers are taken up, so the patches above are kept as a record and are not to be applied.
 
-Both unmerged patches were made against what is still each repository's main.
+| Offer | State | Read from |
+|---|---|---|
+| WebHostAnt fragment | adopted: WebHostAnt #72 merged 2026-12-04 | GitHub |
+| `synapsed` ports | adopted: synapse #400 merged 2026-12-06; main 25aa079 registers `Ports` | GitHub |
+| AntSpawn version bump | superseded: main c571a8d has `configurant = "0.11.3"` | GitHub |
 
 Scan and the lanes' tooling: `configurant-scan --lang python` over a copy of the 32 `.py` files in the tools folder
 proposed 7 environment variables from 8 candidate reads, and reported itself partial for the eighth. So it covers
