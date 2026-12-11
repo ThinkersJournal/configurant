@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.4 — adoption records brought up to date
+
+`ROADMAP.md` rows 12 and 24 and `docs/adoption/README.md` now say that all three offered patches were taken up:
+WebHostAnt (#72), `synapsed` ports (synapse #400) and AntSpawn (on 0.11.3). Read from each repository on 2026-12-11.
+Documentation only.
+
 ## 0.11.3 — dependency update
 
 `Cargo.lock` takes `serde` 1.0.230 in place of 1.0.229, which is yanked. ROADMAP row 3 is marked done (its
