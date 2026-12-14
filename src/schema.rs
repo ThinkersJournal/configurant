@@ -1037,7 +1037,8 @@ impl ValueDef {
 
 /// The same error without the document. A TOML error keeps the whole text it was parsing and prints the
 /// offending line (`Display`) or all of it (`Debug`), so it is rebuilt from the message and the position.
-/// A wrong-type message also quotes what it found; only what it expected is kept.
+/// A wrong-type message also quotes what it found; only what it expected is kept. An unknown field or
+/// variant name is still quoted, so the suggestion can name it.
 fn without_source(e: &toml::de::Error, text: &str) -> toml::de::Error {
     let mut message = e.message().to_owned();
     for kind in ["invalid type", "invalid value"] {

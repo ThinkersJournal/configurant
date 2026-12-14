@@ -29,7 +29,8 @@ under the mount name, but its `env` and `source` entries have the effects above.
 ## Configuration file, environment and command line
 
 These can be wrong or hostile in content. Unknown keys are errors, values are checked against the schema, and parse
-errors give the parser's message and a line number without quoting the line. Schema, fragment, configuration and
+errors give the parser's message and a line number without quoting the line (in a schema or fragment, an unknown field
+or variant name is shown). Schema, fragment, configuration and
 migration text over 1 MiB (`MAX_TEXT_BYTES`) is refused before parsing; `tests/known_bad_hostile.rs` drives mutated and
 deeply nested text through load, migrate and the editor. That is a test over a fixed set of inputs, not a proof, and not
 coverage-guided fuzzing.

@@ -3,8 +3,8 @@
 
 ## The promise
 
-- **Pre-1.0, the second number is the breaking number.** A release that breaks changes it (0.8.x to 0.9.0); a change
-  of only the third number is meant to be compatible, so `configurant = "0.8"` is a safe requirement. A break that
+- **Pre-1.0, the second number is the breaking number.** A release that breaks changes it (0.10.x to 0.11.0); a change
+  of only the third number is meant to be compatible, so `configurant = "0.11"` is a safe requirement. A break that
   slips into one is a bug: report it.
 - Every `configurant*` crate of a release has the **same version number**; use matching ones.
 - A breaking change is marked **Breaking** in [CHANGELOG.md](../CHANGELOG.md) with what to do, and listed below.
@@ -25,6 +25,7 @@ Read every section above the line you are leaving.
 
 | Upgrading to | Who is affected | Do |
 |---|---|---|
+| 0.12 | Code embedding `configurant-gui`'s `App` | `App::ui` takes `&mut egui::Ui` from `egui` 0.38: move your own `egui` (and `eframe`) dependency to 0.38. |
 | 0.11 | Deployments whose `file` secret source reads an empty file | An empty secret file is now refused (`SourceFailure::Empty`). Put a value in it, or opt in with `FileSource::allow_empty(true)` or `CONFIGURANT_ALLOW_EMPTY_SECRETS=1`. |
 | 0.10 | Code using `configurant::persistant` | Move your own `persistant` dependency to 0.21 and read its 0.20.0 and 0.21.0 changelog entries (`persistant-sqlx` no longer enables sqlx's `chrono` feature). |
 | 0.9 | Code using `configurant::persistant`, and deployments that open a SQL database through it | Move your own `persistant` dependency to 0.19. For a server without TLS add `?sslmode=disable` (MySQL: `?ssl-mode=DISABLED`) to its URL. |
