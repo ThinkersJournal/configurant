@@ -64,6 +64,21 @@ pub enum SchemaEditError {
     Invalid(SchemaError),
 }
 
+/// The parser's message and line, never the offending line itself.
+fn parse_error(e: &toml_edit::TomlError, text: &str) -> SchemaEditError {
+    let line = e
+        .span()
+        .map(|s| {
+            let before = &text.as_bytes()[..s.start.min(text.len())];
+            format!(
+                " (line {})",
+                before.iter().filter(|b| **b == b'\n').count() + 1
+            )
+        })
+        .unwrap_or_default();
+    SchemaEditError::SchemaParse(format!("{}{line}", e.message()))
+}
+
 /// The schema text with `new` appended as a `[[value]]`.
 pub fn add_value(schema_text: &str, new: &NewValue) -> Result<String, SchemaEditError> {
     Schema::parse(schema_text).map_err(|e| SchemaEditError::SchemaParse(e.to_string()))?;
@@ -72,7 +87,7 @@ pub fn add_value(schema_text: &str, new: &NewValue) -> Result<String, SchemaEdit
     }
     let mut doc: DocumentMut = schema_text
         .parse()
-        .map_err(|e: toml_edit::TomlError| SchemaEditError::SchemaParse(e.message().to_owned()))?;
+        .map_err(|e: toml_edit::TomlError| parse_error(&e, schema_text))?;
     let mut t = Table::new();
     t["key"] = value(new.key.as_str());
     t["type"] = value(new.ty.name());
@@ -122,5 +137,20 @@ fn to_edit(v: &toml::Value) -> toml_edit::Value {
             .to_string()
             .parse::<toml_edit::Value>()
             .unwrap_or_else(|_| "".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // `add_value` cannot reach this (the schema parser rejects the text first), so it is tested here.
+    #[test]
+    fn a_parse_error_names_the_line_and_not_its_text() {
+        let text = "ok = 1\nMARKER = [toml\n";
+        let e = text.parse::<DocumentMut>().unwrap_err();
+        let shown = parse_error(&e, text).to_string();
+        assert!(shown.contains("(line 2)"), "no line");
+        assert!(!shown.contains("MARKER"), "source text shown");
     }
 }

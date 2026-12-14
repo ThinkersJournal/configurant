@@ -18,7 +18,7 @@ path = "src/main.rs"
 configurant = { version = "0.11.6", path = "../..", features = ["persistant-blocking"] }
 clap = { version = "4.6.7", features = ["derive"] }
 configurant-scan = { version = "0.11.6", path = "../configurant-scan", optional = true }
-eframe = { version = "0.37.0", default-features = false, features = ["accesskit", "default_fonts", "glow", "wayland", "x11"] }
+eframe = { version = "0.38.0", default-features = false, features = ["accesskit", "default_fonts", "glow", "wayland", "x11"] }
 
 [features]
 # Draw with wgpu instead of OpenGL, for machines without OpenGL 2.0 (virtual machines, CI runners).
@@ -28,6 +28,6 @@ wgpu = ["eframe/wgpu"]
 scan = ["dep:configurant-scan"]
 
 [dev-dependencies]
-egui_kittest = "0.37.0"
+egui_kittest = "0.38.0"
 persistant = { version = "0.21.0", default-features = false, features = ["registry"] }
 tokio = { version = "1.54.1", default-features = false, features = ["rt"] }
