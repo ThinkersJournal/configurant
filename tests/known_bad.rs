@@ -999,3 +999,37 @@ fn an_unknown_migration_operation_suggests_too() {
     let e = parse_error(&text);
     assert!(e.contains("did you mean `rename`?"), "{e}");
 }
+
+#[test]
+fn a_schema_parse_error_does_not_quote_the_schema() {
+    const MARK: &str = "sk-live-4242424242";
+    let field = "[[value]]\nkey = \"a\"\ntype = \"string\"\nsecret = true\ndescription = \"x\"\n";
+    // A syntax error, a type error and an unknown field, each on or after a line that holds the text.
+    let bad = [
+        format!("{field}default = \"{MARK}\" x\n"),
+        format!("{field}example = [\"{MARK}\"]\n"),
+        format!("{field}default = \"{MARK}\"\nsecrt = true\n"),
+        format!(
+            "[[value]]\nkey = \"a\"\ntype = \"string\"\ndescription = \"x\"\nsecret = \"{MARK}\"\n"
+        ),
+    ];
+    for body in bad {
+        let app = format!("{MINIMAL}\n{body}");
+        let fragment =
+            format!("fragment = {{ name = \"w\", version = \"1\", schema_version = 1 }}\n{body}");
+        for e in [
+            Schema::parse(&app).expect_err("refused"),
+            Schema::parse_with(MINIMAL, &[configurant::Mount::new("w", &fragment)])
+                .expect_err("refused"),
+        ] {
+            let shown = format!("{e}\n{e:?}");
+            assert!(!shown.contains(MARK), "source text was quoted");
+            assert!(!shown.contains("a demo"), "the whole text was carried");
+            assert!(
+                !shown.contains("fragment = {"),
+                "the whole text was carried"
+            );
+            assert!(e.to_string().contains("line "), "the place was lost");
+        }
+    }
+}
