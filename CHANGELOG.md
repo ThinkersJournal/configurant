@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.6 — Redact source text in schema parse errors
+
+A schema or fragment that fails to parse is now reported by message, line and column, without source text.
+`span()` on the error inside `SchemaError::Parse` is now `None`.
+
 ## 0.11.5 — Scan assist reads every TypeScript and JavaScript extension
 
 `configurant-scan --lang typescript` now scans `.tsx .jsx .mts .cts .mjs .cjs` as well as `.ts .js`; before, it listed them and reported the scan as partial. Needs `lsp-bridge` 0.4.4 (was 0.4.0), which tells the language server what these files are. Verified with the real TypeScript server: with 0.4.0 the new test leaves four of six reads unresolved. Also: internal notes removed from the repository; ROADMAP and HANDOFF updated to match.
