@@ -129,15 +129,15 @@ The `configurant-secretant` README snippet is now a `no_run` doctest (`cargo tes
 
 New workspace crate `configurant-secretant`: `SecretAntSource` implements `SecretSource` over `secretant::SecretReader` (secretant 0.2.1 from crates.io), so `source = "secretant:<name>"` reads a secret from a SecretAnt store at load time (ROADMAP rows 4 and 25, `docs/SECRET-SOURCES.md` slice 4). The store path and unlock are the application's, never the schema's. SecretAnt's four error classes map to `NotFound`, `Denied`, `Unreachable` and `TimedOut`; an entry that is not UTF-8 is `Invalid`; an empty or control-character name is refused before any read. Nothing the store holds reaches an error or `Debug`. Six tests (known-bad first: failure kinds with the canary planted, bad names, environment override, rotation, redaction through `resolve` and `explain`); each of three mutations (Denied mapped to Unreachable, lossy UTF-8, no name check) fails a test. Not checked: a store unlocked with the Windows OS wrap or a recovery key (only the passphrase path is tested).
 
-## 0.8.5 — Docs: patent sweep addendum for 0.6.1 to 0.8.4; module cycles removed (MOD-002)
+## 0.8.5 — Docs: module cycles removed (MOD-002)
 
-`docs/PATENT-SWEEP.md` gains the addendum for ROADMAP rows 6, 7, 13, 31 and 33: ideas 33 to 36, queries Q41 to Q48 (Google Patents through a web search tool, one search each, standard mode, 2026-11-19), ten hits (50 to 59) with their independent claims read (each cut at 1,500 to 1,700 characters, so some tails were not read), all outside as read, none to review. Idea 36 (projection) is thinly searched and says so. The top of the file now states the version coverage; redaction (row 27) belongs to `redactant`'s record.
+Docs only: internal notes.
 
 Code, no behaviour change (CodeRipper MOD-002): the typo-suggestion helper moves from `error` to a private `typo` module, so `error` and `schema` no longer use each other; `StepView` and `WizardView` move to `view`, still re-exported as `configurant::wizard::{StepView, WizardView}`, so `view` and `wizard` no longer use each other. Verified: clippy on the workspace with all targets and features has no warnings, and `cargo test -p configurant --all-features` passes (36 test binaries ok, none failed).
 
 ## 0.8.4 — README status and secrets wording; scan grace for a missed call (#108); must_use on apply
 
-README: status line says 0.8.x, the field list gains `privileged`, and the secrets sentence names the `source` route (the 19-field list was diffed against `ValueDef` in `src/schema.rs`: `privileged` was the only one missing). `docs/PATENT-SWEEP.md` states that 0.6.x to 0.8.x are not swept. Both `allow(dead_code)` carry a reason. `Driver::apply` and `Wizard::apply` are `#[must_use]`; the 21 test calls that dropped the reply now say `let _ =`.
+README: status line says 0.8.x, the field list gains `privileged`, and the secrets sentence names the `source` route (the 19-field list was diffed against `ValueDef` in `src/schema.rs`: `privileged` was the only one missing). Both `allow(dead_code)` carry a reason. `Driver::apply` and `Wizard::apply` are `#[must_use]`; the 21 test calls that dropped the reply now say `let _ =`.
 
 `configurant-scan`: after the server has answered one call, a later call that misses is asked again for up to 3 s (`READY_GRACE`) before it counts as unresolved. The real rust-analyzer test now reports `unresolved`, `proposals` and `rejected` as numbers when it fails. This is a hedge against the #108 hypothesis (indexing not finished); the cause is NOT verified and #108 stays open until a nightly run is clean. Verified: `cargo check --workspace --all-targets --all-features` has no warnings; `configurant-scan` tests (15 known-bad, 5 cli, 2 real rust-analyzer) and `known_bad_wizard`/`known_bad_view`/`quickstart_example` and the doctests pass on Windows.
 
@@ -238,7 +238,7 @@ PM task 2026-11-12 (CireSnave: every PR stops editing version lines so stacked a
 
 ## 0.6.3
 
-- Docs only: `docs/PATENT-SWEEP.md` gains the row 32 addendum for the 0.6.0 change from a session cookie to a session path: idea 32, queries Q38 to Q40, eight hits (42 to 49) with every independent claim read in full, all outside as read, and what the change does relative to the closest hit US8863248B2 (it removes the cookie element; the credential elements it rested on are unchanged; re-read triggers extended). No code change. All crates move to 0.6.3.
+- Docs only: internal notes. All crates move to 0.6.3.
 
 ## 0.6.2
 
@@ -261,11 +261,11 @@ PM task 2026-11-12 (CireSnave: every PR stops editing version lines so stacked a
 
 ## 0.5.45
 
-- Docs only: the row 29 patent record is completed. All independent claims of US8863248B2 (the closest hit: one-time key, launched browser, cookie and redirect) and of the four hits that were cut at 1,500 characters are read in full, with the elements `configurant-web` lacks named per hit; all outside, as read, none needing review, with re-read triggers for the closest. All crates move to 0.5.45.
+- Docs only: internal notes. All crates move to 0.5.45.
 
 ## 0.5.44
 
-- Docs only: patent sweep addendum for row 29, the browser wizard (`docs/PATENT-SWEEP.md`: 9 queries, 9 hits claim-read, all outside as read; closest US8863248B2, with the reason and when to read it again). HANDOFF rewritten as current state (row 29 built, crate awaiting publish, row 32 open). All crates move to 0.5.44.
+- Docs only: internal notes. HANDOFF rewritten as current state (row 29 built, crate awaiting publish, row 32 open). All crates move to 0.5.44.
 
 ## 0.5.43
 
@@ -308,7 +308,7 @@ PM task 2026-11-12 (CireSnave: every PR stops editing version lines so stacked a
 
 ## 0.5.33
 
-- Docs only: `docs/PATENT-SWEEP.md` gains an addendum (2026-10-30) for row 11, the ports, logging and paths modules (0.5.25 to 0.5.31): 6 new ideas, 6 queries, 6 hits whose independent claims were read, all "outside, as read" (closest: US20040019670A1, active to 2029, which needs a server with a second in-memory representation and a change request), 28 found-but-not-read patents listed without a verdict, nothing needing review. ROADMAP row 19 updated. All crates move to 0.5.33.
+- Docs only: internal notes. ROADMAP row 19 updated. All crates move to 0.5.33.
 
 ## 0.5.32
 
@@ -352,7 +352,7 @@ PM task 2026-11-12 (CireSnave: every PR stops editing version lines so stacked a
 
 ## 0.5.22
 
-- Docs only: `docs/PATENT-SWEEP.md` gains an addendum (2026-10-30) for row 28, the plan executor (0.5.17 to 0.5.21): 6 new ideas (hash-bound confirmation, secrets by reference, the Windows owner-only rule, resumable state, argv-only with real-path checks, guarded undo), 6 queries, 6 hits whose independent claims were read (some cut off by the tool and marked), all "outside, as read", 16 found-but-not-read patents listed without a verdict, nothing needing review. All crates move to 0.5.22.
+- Docs only: internal notes. All crates move to 0.5.22.
 
 ## 0.5.21
 
@@ -376,7 +376,7 @@ PM task 2026-11-12 (CireSnave: every PR stops editing version lines so stacked a
 
 ## 0.5.16
 
-- Docs only: `docs/PATENT-SWEEP.md` gains an addendum (2026-10-29) for rows 20 to 26 (prompts, view-model, schema fragments, form projection, step engine and wizard): 6 new ideas, 8 queries, 14 hits whose independent claims were read, all "outside, as read" (none "clear"), 14 found-but-not-read patents listed without a verdict, nothing needing review. All crates move to 0.5.16.
+- Docs only: internal notes. All crates move to 0.5.16.
 
 ## 0.5.15
 
@@ -429,7 +429,7 @@ PM task 2026-11-12 (CireSnave: every PR stops editing version lines so stacked a
 
 ## 0.5.2
 
-- Docs only: `docs/PATENT-SWEEP.md`, the due-diligence patent sweep of the 0.5.x line at `ad5700c` (14 ideas, 14 queries on Google Patents, 11 hits whose independent claims were read, all `clear`; none needs review; not legal advice). `ROADMAP.md` row 19 keeps the re-sweep standing. All crates move to 0.5.2.
+- Docs only: internal notes. All crates move to 0.5.2.
 
 ## 0.5.0
 
