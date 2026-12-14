@@ -72,7 +72,7 @@ pub fn add_value(schema_text: &str, new: &NewValue) -> Result<String, SchemaEdit
     }
     let mut doc: DocumentMut = schema_text
         .parse()
-        .map_err(|e: toml_edit::TomlError| SchemaEditError::SchemaParse(e.to_string()))?;
+        .map_err(|e: toml_edit::TomlError| SchemaEditError::SchemaParse(e.message().to_owned()))?;
     let mut t = Table::new();
     t["key"] = value(new.key.as_str());
     t["type"] = value(new.ty.name());

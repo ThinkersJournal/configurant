@@ -659,7 +659,7 @@ impl Schema {
         if let Some(reason) = crate::too_large(text) {
             return Err(SchemaError::TooLarge(reason));
         }
-        let mut raw: Raw = toml::from_str(text)?;
+        let mut raw: Raw = toml::from_str(text).map_err(|e| without_source(&e, text))?;
         if raw.project.schema_version != SCHEMA_VERSION {
             return Err(SchemaError::UnsupportedVersion(raw.project.schema_version));
         }
@@ -1035,13 +1035,38 @@ impl ValueDef {
     }
 }
 
+/// The same error without the document. A TOML error keeps the whole text it was parsing and prints the
+/// offending line (`Display`) or all of it (`Debug`), so it is rebuilt from the message and the position.
+/// A wrong-type message also quotes what it found; only what it expected is kept.
+fn without_source(e: &toml::de::Error, text: &str) -> toml::de::Error {
+    let mut message = e.message().to_owned();
+    for kind in ["invalid type", "invalid value"] {
+        if message.starts_with(kind)
+            && let Some((_, expected)) = message.rsplit_once(", expected ")
+        {
+            message = format!("{kind}, expected {expected}");
+        }
+    }
+    if let Some(span) = e.span() {
+        let before = &text.as_bytes()[..span.start.min(text.len())];
+        let line = before.iter().filter(|b| **b == b'\n').count() + 1;
+        let start = before
+            .iter()
+            .rposition(|b| *b == b'\n')
+            .map_or(0, |i| i + 1);
+        let column = String::from_utf8_lossy(&before[start..]).chars().count() + 1;
+        message = format!("{message} (line {line}, column {column})");
+    }
+    serde::de::Error::custom(message)
+}
+
 /// What can be checked about one definition alone: secret rules, enum choices, range, and the default
 /// (converted and checked). Shared by `[[value]]` and the fields of a `[[table]]`.
 /// Add a fragment's values, tables and maps to `raw` under the mount name.
 /// The parse error as text, with `(did you mean `x`?)` added when it says a field or variant is unknown and one
 /// of the names it expects is close. serde puts the unknown name and the expected names in backticks.
 fn with_suggestion(e: &toml::de::Error) -> String {
-    let text = e.to_string();
+    let text = e.to_string().trim_end().to_owned();
     let message = e.message();
     if !(message.starts_with("unknown field `") || message.starts_with("unknown variant `")) {
         return text;
@@ -1054,7 +1079,7 @@ fn with_suggestion(e: &toml::de::Error) -> String {
         Some(near) => format!(
             "{}
 (did you mean `{near}`?)",
-            text.trim_end()
+            text
         ),
         None => text,
     }
@@ -1070,7 +1095,7 @@ fn splice(raw: &mut Raw, m: &Mount) -> Result<(), SchemaError> {
     let frag: RawFragment =
         toml::from_str(&m.fragment).map_err(|e| SchemaError::FragmentParse {
             mount: m.name.clone(),
-            reason: with_suggestion(&e),
+            reason: with_suggestion(&without_source(&e, &m.fragment)),
         })?;
     if frag.fragment.schema_version != SCHEMA_VERSION {
         return Err(SchemaError::UnsupportedVersion(
