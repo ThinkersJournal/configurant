@@ -3,8 +3,8 @@
 
 ## The promise
 
-- **Pre-1.0, the second number is the breaking number.** A release that breaks changes it (0.8.x to 0.9.0); a change
-  of only the third number is meant to be compatible, so `configurant = "0.8"` is a safe requirement. A break that
+- **Pre-1.0, the second number is the breaking number.** A release that breaks changes it (0.10.x to 0.11.0); a change
+  of only the third number is meant to be compatible, so `configurant = "0.11"` is a safe requirement. A break that
   slips into one is a bug: report it.
 - Every `configurant*` crate of a release has the **same version number**; use matching ones.
 - A breaking change is marked **Breaking** in [CHANGELOG.md](../CHANGELOG.md) with what to do, and listed below.
