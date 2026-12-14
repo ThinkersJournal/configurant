@@ -1,11 +1,8 @@
 # configurant HANDOFF (rewritten 2026-12-14, after lsp-bridge#12 merged)
 
 ## NEXT
-1. lsp-bridge 0.4.4 is merged but crates.io had only 0.4.0 (12-14); publish asked of pm-ants. Once crates.io has 0.4.4 or later: take it in `configurant-scan` so tsx/jsx/mts/cts/mjs/cjs are scanned, update `docs/SCAN.md`, add a known-bad test first.
-2. Branch `docs/tidy-notes` (worktree `C:\Projects\configurant-wt-tidy`): docs-only tidy with its `changelog.d` fragment. Put item 1 on it if the publish arrives before the PR opens; otherwise open it alone. After merge: delete branch and worktree.
-3. Standing row 18. With nothing unblocked and no new mail: soft-stop.
-
-WAIT: lsp-bridge 0.4.4 on crates.io | check: curl -s -A generic-client https://crates.io/api/v1/crates/lsp-bridge | wake: 2026-12-14T21:00:00Z
+1. ThinkersJournal/configurant#137 (branch `docs/tidy-notes`, worktree `C:\Projects\configurant-wt-tidy`): docs tidy plus `lsp-bridge` 0.4.4 and the six new scan extensions. When CI is green and threads are clear send [READY] to pm-assist cc pm-ants. After merge: delete the branch, remove the worktree, prune.
+2. Standing row 18. With nothing unblocked and no new mail: soft-stop.
 
 ## Who and how
 Lane `configurant` (cwd `C:\Projects\configurant`, repo `ThinkersJournal/configurant`). Read `C:\Projects\CLAUDE.md` and `CLAUDE.md`. Sonnet only.
@@ -13,7 +10,7 @@ Cluster PM `pm-ants` ([STATUS]/[ASK]); [READY] to `pm-assist` cc pm-ants. Messag
 A configurant PR adds ONE `changelog.d/<topic>.md` (`kind: ...`, `---`, body) and edits no version; the gate stamps. End every GitHub post with `— lane: configurant`.
 
 ## State
-main = 7765606 (0.11.4, #136, docs only). No open configurant PRs or issues (12-14). 0.11.3 was on crates.io (read 12-11). `persistant` 0.21.0, `httpant` locked 0.9.6. No direct capant dep.
+main = 7765606 (0.11.4, #136, docs only). Open PR: #137. No open issues (12-14). 0.11.3 was on crates.io (read 12-11). `persistant` 0.21.0, `httpant` locked 0.9.6. No direct capant dep.
 Soak nightly `.github/workflows/foreign-host-soak.yml`; reopen #108/#109/#111 on a red one.
 Consumers (read 12-11): `synapsed` (0.11, ports), AntSpawn (0.11.3), WebHostAnt (0.8.11 on 12-04).
 

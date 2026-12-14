@@ -113,3 +113,31 @@ fn the_typescript_server_confirms_process_env_and_rejects_a_look_alike() {
     );
     check(&p, 1);
 }
+
+/// The server is told each file's language by `lsp-bridge`; told "plain text", it resolves nothing.
+#[test]
+fn the_typescript_server_reads_every_typescript_and_javascript_extension() {
+    let p = run(
+        "exts",
+        "typescript-language-server/lib/cli.mjs",
+        Language::TypeScript,
+        &[
+            ("a.tsx", "export const a = process.env.FROM_TSX;\n"),
+            ("b.jsx", "export const b = process.env.FROM_JSX;\n"),
+            ("c.mts", "export const c = process.env.FROM_MTS;\n"),
+            ("d.cts", "export const d = process.env.FROM_CTS;\n"),
+            ("e.mjs", "export const e = process.env.FROM_MJS;\n"),
+            ("f.cjs", "exports.f = process.env.FROM_CJS;\n"),
+            (
+                "tsconfig.json",
+                "{\"compilerOptions\":{\"types\":[\"node\"],\"allowJs\":true,\"jsx\":\"preserve\",\
+                 \"module\":\"nodenext\"},\"include\":[\"*\"]}\n",
+            ),
+        ],
+    );
+    let (unresolved, found) = (p.unresolved, p.proposals.len());
+    assert!(
+        !p.is_partial() && found == 6,
+        "unresolved={unresolved} proposals={found} (expected 0, 6)"
+    );
+}

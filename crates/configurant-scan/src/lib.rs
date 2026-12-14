@@ -156,7 +156,8 @@ pub struct Proposals {
     pub candidates: usize,
     /// Which language was scanned.
     pub language: Language,
-    /// Source files of the language that were not read: the scan is partial while this is not empty.
+    /// Source files of the language that were not read: the scan is partial while this is not empty. Empty since
+    /// every extension of a supported language is scanned; kept so existing callers still compile.
     pub skipped: Vec<PathBuf>,
 }
 
@@ -221,11 +222,7 @@ pub fn scan_lang(
     let prefix = schema.project.env_prefix.as_deref();
     // Names some read raises on when unset, and names some read gives a default.
     let (mut raises, mut defaulted) = (BTreeSet::new(), BTreeSet::new());
-    let (files, unsupported) = rust::walk(root, lang)?;
-    out.skipped = unsupported
-        .iter()
-        .map(|f| f.strip_prefix(root).unwrap_or(f).to_path_buf())
-        .collect();
+    let files = rust::walk(root, lang)?;
     for file in files {
         let text = std::fs::read_to_string(&file).map_err(|e| ScanError::Io {
             path: file.clone(),
