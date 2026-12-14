@@ -70,12 +70,12 @@ const NEEDLES: [(&str, Api, usize); 4] = [
 
 /// Every `.rs` file under `root`, sorted, skipping dot-directories, `target` and `node_modules`.
 pub fn source_files(root: &Path) -> Result<Vec<PathBuf>, ScanError> {
-    Ok(walk(root, Language::Rust)?.0)
+    walk(root, Language::Rust)
 }
 
-/// The files of `lang` under `root`, sorted, and those it has but cannot scan.
-pub(crate) fn walk(root: &Path, lang: Language) -> Result<(Vec<PathBuf>, Vec<PathBuf>), ScanError> {
-    let (mut out, mut unsupported) = (Vec::new(), Vec::new());
+/// The files of `lang` under `root`, sorted.
+pub(crate) fn walk(root: &Path, lang: Language) -> Result<Vec<PathBuf>, ScanError> {
+    let mut out = Vec::new();
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
         let rd = std::fs::read_dir(&dir).map_err(|e| ScanError::Io {
@@ -98,14 +98,11 @@ pub(crate) fn walk(root: &Path, lang: Language) -> Result<(Vec<PathBuf>, Vec<Pat
             let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
             if lang.extensions().contains(&ext) {
                 out.push(path);
-            } else if lang.unsupported_extensions().contains(&ext) {
-                unsupported.push(path);
             }
         }
     }
     out.sort();
-    unsupported.sort();
-    Ok((out, unsupported))
+    Ok(out)
 }
 
 /// Candidates in one file's text.

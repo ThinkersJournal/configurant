@@ -438,11 +438,24 @@ fn typescript_reads_are_found_and_computed_ones_reported() {
 }
 
 #[test]
-fn a_file_type_the_server_cannot_be_told_about_makes_the_scan_partial() {
-    let t = Tree::new("tsx", &[("src/a.tsx", "process.env.TS_HOST\n")]);
+fn every_typescript_and_javascript_extension_is_scanned() {
+    let t = Tree::new(
+        "exts",
+        &[
+            ("src/a.tsx", "process.env.FROM_TSX;\n"),
+            ("src/b.jsx", "process.env.FROM_JSX;\n"),
+            ("src/c.mts", "process.env.FROM_MTS;\n"),
+            ("src/d.cts", "process.env.FROM_CTS;\n"),
+            ("src/e.mjs", "process.env.FROM_MJS;\n"),
+            ("src/f.cjs", "process.env.FROM_CJS;\n"),
+        ],
+    );
     let p = scan_lang(&t.0, &schema(), &mut at(NODE_PROCESS), Language::TypeScript).unwrap();
-    assert!(p.is_partial());
-    assert!(p.report().contains("a.tsx"));
+    let expected = [
+        "FROM_CJS", "FROM_CTS", "FROM_JSX", "FROM_MJS", "FROM_MTS", "FROM_TSX",
+    ];
+    assert_eq!(envs(&p), expected);
+    assert!(!p.is_partial());
 }
 
 #[test]

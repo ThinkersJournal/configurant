@@ -61,15 +61,7 @@ impl Language {
         match self {
             Language::Rust => &["rs"],
             Language::Python => &["py"],
-            Language::TypeScript => &["ts", "js"],
-        }
-    }
-
-    /// Extensions of the language that cannot be scanned: `lsp-bridge` opens them as plain text.
-    pub(crate) fn unsupported_extensions(self) -> &'static [&'static str] {
-        match self {
-            Language::TypeScript => &["tsx", "jsx", "mts", "cts", "mjs", "cjs"],
-            _ => &[],
+            Language::TypeScript => &["ts", "js", "tsx", "jsx", "mts", "cts", "mjs", "cjs"],
         }
     }
 

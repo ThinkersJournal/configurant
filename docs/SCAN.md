@@ -109,8 +109,8 @@ The Rust-only-first ruling is withdrawn. `--lang python|typescript` (`typescript
   scan partial. It is never accepted by name.
 - A write (`environ["X"] = ..`, `process.env.X = ..`) is not a read. A computed name, and `process.env` passed on
   or destructured, are reported as dynamic.
-- `.tsx .jsx .mts .cts .mjs .cjs` are not scanned, because `lsp-bridge` 0.4.0 opens them as plain text. They are
-  listed and make the scan partial.
+- `.ts .tsx .js .jsx .mts .cts .mjs .cjs` are all scanned. This needs `lsp-bridge` 0.4.4 or later: earlier
+  versions told the server that the last six were plain text.
 - Not covered: `from os import getenv as g`, `import.meta.env`, Deno and Bun readers. The TUI and GUI "Add from
   scan" steps still scan Rust only.
 - Text search limits: a candidate inside a string or block comment is still sent to the server.
