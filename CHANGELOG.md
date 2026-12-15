@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.1 — Dependencies: refresh the lock file; `httpant` 0.10
+
+`cargo update` brings the lock file to the newest compatible versions (150 crates were behind, found by the CodeRipper SUP-015 sweep), including `rustix` 1.1.5 -> 1.1.6, which fixes RUSTSEC-2026-0486 (xattr reads of a zero-length buffer; the 0.38 line is unaffected), `eframe` and `egui` 0.38.1, `serde_json` 1.0.157 and `clap` 4.6.10. `configurant-web` now requires `httpant` 0.10.0 (was 0.9.0). No source change. Verified with `cargo test --workspace --all-features`: everything passes once `npm ci --ignore-scripts` is run for the scan real-server tests; `cargo deny check` is clean (advisories, bans, licenses, sources).
+
 ## 0.12.0 — **BREAKING**: the GUI uses eframe 0.38
 
 **Breaking:** `configurant-gui`'s public `App::ui` takes `&mut egui::Ui`, so code that embeds it must move to `egui` 0.38
