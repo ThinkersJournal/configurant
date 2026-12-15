@@ -260,10 +260,6 @@ impl<'a> App<'a> {
         }
     }
 
-    fn refresh(&mut self) {
-        self.screen.fields = self.session.fields();
-    }
-
     /// The caller wrote (or failed to write) the file for an [`Effect::Write`]. A data transfer was run
     /// before this if the app has a [`TransferSetup`]; otherwise the plan is only listed.
     pub fn wrote(&mut self, result: Result<(), String>, confirmed: &Confirmed) {
@@ -425,7 +421,7 @@ impl<'a> App<'a> {
             KeyCode::Char('u') => {
                 if let Some(f) = self.screen.fields.get(self.screen.selected) {
                     self.session.unstage(&f.key.clone());
-                    self.refresh();
+                    self.screen.fields = self.session.fields();
                 }
             }
             KeyCode::Char('r') => {
@@ -480,7 +476,7 @@ impl<'a> App<'a> {
                     Ok(()) => {
                         self.mode = Mode::List;
                         self.message = None;
-                        self.refresh();
+                        self.screen.fields = self.session.fields();
                     }
                     // Stay in the editor so the text can be fixed.
                     Err(e) => self.message = Some(e.to_string()),

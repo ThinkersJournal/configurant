@@ -342,10 +342,6 @@ impl<'a> App<'a> {
         }
     }
 
-    fn refresh(&mut self) {
-        self.screen.fields = self.session.fields();
-    }
-
     fn apply(&mut self, act: Act) -> Effect {
         match act {
             Act::Select(i) => {
@@ -387,7 +383,7 @@ impl<'a> App<'a> {
                         Ok(()) => {
                             self.mode = Mode::List;
                             self.message = None;
-                            self.refresh();
+                            self.screen.fields = self.session.fields();
                         }
                         // Stay in the editor so the text can be fixed.
                         Err(e) => {
@@ -409,7 +405,7 @@ impl<'a> App<'a> {
                     .map(|f| f.key.clone())
                 {
                     self.session.unstage(&key);
-                    self.refresh();
+                    self.screen.fields = self.session.fields();
                 }
             }
             Act::OpenReview => {
