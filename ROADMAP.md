@@ -77,6 +77,8 @@ redaction with leak tests, `explain`, migrations, five front ends, CI on Linux a
 | 43 | `--server` drops the default `--stdio` and the scan times out; the default server name does not find npm's `.cmd` shim on Windows | trial item 10 | done (branch `scan-server-defaults`): `tests/server_command.rs` |
 | 44 | A scanned `os.environ["X"]` is not proposed as `required` | trial, smaller observations | done (branch `scan-server-defaults`): `tests/known_bad.rs` |
 | 45 | The README's "In your own project" code is not built in CI, so it can go stale | checked by hand only | done (branch `scan-server-defaults`): `tests/own_project/main.rs` |
+| 46 | Take `persistant` 0.29 (locked 0.21.3, SUP-015) and fix what its API change breaks | CodeRipper sweep 2026-12-15; keep-newest rule | open: a breaking bump (0.12 -> 0.13), its own PR | next |
+| 47 | Split the GUI and TUI `App` types (39 and 37 members, MOD-005 threshold 30) | CodeRipper sweep 2026-12-15 (Info) | candidate: a refactor in its own PR with its own tests; no defect | - |
 
 Order (PM task 2026-12-04): 34, 40, 10, 12, 24, 8, then 39, 38, 35, 37, 36, 41.
 
