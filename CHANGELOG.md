@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1 — Internal: smaller `App` types in the GUI and TUI
+
+CodeRipper MOD-005 flagged the `App` types of `configurant-gui` (39 members) and `configurant-tui` (37). Their data-transfer state (`setup`, `report`, `skipped_copy`, `progress`, and the TUI's `ticks`) now lives in a private `Transfer` type that also owns `needs`, the one-transfer lookup and the done-screen line, and the list state (`fields`, `selected`, and in the GUI `input` and the focus flags) in a private `Screen` type. No public item changed. Verified: the GUI (20) and TUI (18) tests pass with all features, clippy is clean, MOD-005 now passes for both crates, and replacing the skipped-copy line's text fails `writing_without_copying_takes_a_deliberate_button_and_a_second_yes`.
+
 ## 0.13.0 — **BREAKING**: take `persistant` 0.29
 
 `persistant` moves from 0.21 to 0.29 (`configurant`, `configurant-gui`, `configurant-tui`). `configurant::persistant` re-exports `Durability`, `EndpointSpec` and `Endpoint` from it, so code using that module must move its own `persistant` dependency to 0.29 (row added to `docs/UPGRADING.md`). No source change was needed: `cargo check --workspace --all-features --all-targets` and `cargo test --workspace --all-features` pass. ROADMAP rows 46 (this) and 47 (`App` size, candidate) added.

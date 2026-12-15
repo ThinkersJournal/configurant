@@ -16,7 +16,7 @@ use configurant::persistant::{
     EndpointSpec, PersistantModule, ProgressCell, TransferEnd, TransferError, TransferJob,
     TransferOptions, TransferReport, parse_endpoint,
 };
-use configurant::{ActionKind, Needs};
+use configurant::{Action, ActionKind, Needs};
 use eframe::egui::{self, Key, RichText};
 
 #[cfg(feature = "scan")]
@@ -114,22 +114,81 @@ enum Act {
     WriteSchema,
 }
 
-/// The graphical application: it holds the editing session and what is on screen.
-pub struct App<'a> {
-    session: Session<'a>,
+/// What the value list and its editor show: the rows, the selected one, the text being typed and where focus goes.
+struct Screen {
     fields: Vec<Field>,
     selected: usize,
     input: String,
-    mode: Mode,
-    message: Option<String>,
     focus_input: bool,
     /// The screen just changed to one with a summary: focus it, so a screen reader reads it.
     focus_summary: bool,
+}
+
+/// The data-transfer half of the application's state: what the caller set up and what the copy has done.
+struct Transfer {
     setup: Option<TransferSetup>,
     report: Option<String>,
     skipped_copy: bool,
     /// What the running copy has done so far (the job writes it, the screen reads it).
     progress: ProgressCell,
+}
+
+impl Transfer {
+    fn new() -> Self {
+        Transfer {
+            setup: None,
+            report: None,
+            skipped_copy: false,
+            progress: ProgressCell::new(),
+        }
+    }
+
+    fn needs(&self) -> Needs {
+        self.setup
+            .as_ref()
+            .map_or_else(Needs::default, |s| s.needs.clone())
+    }
+
+    /// The one data transfer in a confirmed plan, if this front end can run it.
+    fn pair(&self, confirmed: &Confirmed) -> Option<[String; 2]> {
+        self.setup.as_ref()?;
+        let mut pairs = confirmed
+            .plan()
+            .actions
+            .iter()
+            .filter_map(|a| match &a.kind {
+                ActionKind::DataTransfer { from, to } => Some([from.clone(), to.clone()]),
+                _ => None,
+            });
+        let first = pairs.next()?;
+        pairs.next().is_none().then_some(first)
+    }
+
+    /// The line the done screen shows for one action of the written plan.
+    fn line(&self, a: &Action) -> String {
+        match (&a.kind, &self.report) {
+            (ActionKind::DataTransfer { from, to }, Some(report)) => {
+                format!("Copied `{from}` -> `{to}`: {report}")
+            }
+            (ActionKind::DataTransfer { from, to }, None) if self.skipped_copy => format!(
+                "NOT COPIED (you chose to write without copying): the data stays in `{from}`; `{to}` starts empty"
+            ),
+            (ActionKind::DataTransfer { from, to }, None) => format!(
+                "NOT DONE: {} (copy `{from}` -> `{to}`; this front end cannot run data transfers)",
+                a.description
+            ),
+            _ => a.description.clone(),
+        }
+    }
+}
+
+/// The graphical application: it holds the editing session and what is on screen.
+pub struct App<'a> {
+    session: Session<'a>,
+    screen: Screen,
+    mode: Mode,
+    message: Option<String>,
+    transfer: Transfer,
     #[cfg(feature = "scan")]
     scan: Option<ScanSetup>,
 }
@@ -140,17 +199,16 @@ impl<'a> App<'a> {
         let fields = session.fields();
         App {
             session,
-            fields,
-            selected: 0,
-            input: String::new(),
+            screen: Screen {
+                fields,
+                selected: 0,
+                input: String::new(),
+                focus_input: false,
+                focus_summary: false,
+            },
             mode: Mode::List,
             message: None,
-            focus_input: false,
-            focus_summary: false,
-            setup: None,
-            report: None,
-            skipped_copy: false,
-            progress: ProgressCell::new(),
+            transfer: Transfer::new(),
             #[cfg(feature = "scan")]
             scan: None,
         }
@@ -207,29 +265,8 @@ impl<'a> App<'a> {
     /// Let this front end run the data transfer in a plan (without this it only lists it).
     #[must_use]
     pub fn with_transfer(mut self, setup: TransferSetup) -> Self {
-        self.setup = Some(setup);
+        self.transfer.setup = Some(setup);
         self
-    }
-
-    fn needs(&self) -> Needs {
-        self.setup
-            .as_ref()
-            .map_or_else(Needs::default, |s| s.needs.clone())
-    }
-
-    /// The one data transfer in a confirmed plan, if this front end can run it.
-    fn transfer_pair(&self, confirmed: &Confirmed) -> Option<[String; 2]> {
-        self.setup.as_ref()?;
-        let mut pairs = confirmed
-            .plan()
-            .actions
-            .iter()
-            .filter_map(|a| match &a.kind {
-                ActionKind::DataTransfer { from, to } => Some([from.clone(), to.clone()]),
-                _ => None,
-            });
-        let first = pairs.next()?;
-        pairs.next().is_none().then_some(first)
     }
 
     /// The copy finished (or failed). `Ok` yields the write that was waiting for it; an error writes
@@ -240,7 +277,7 @@ impl<'a> App<'a> {
         };
         match result {
             Ok(report) => {
-                self.report = Some(report.to_string());
+                self.transfer.report = Some(report.to_string());
                 Effect::Write(confirmed)
             }
             Err(e) => {
@@ -260,23 +297,15 @@ impl<'a> App<'a> {
             }
             Ok(()) => {
                 let mut lines = vec![format!("{} change(s) written.", confirmed.changes().len())];
-                for a in &confirmed.plan().actions {
-                    lines.push(match (&a.kind, &self.report) {
-                        (ActionKind::DataTransfer { from, to }, Some(report)) => {
-                            format!("Copied `{from}` -> `{to}`: {report}")
-                        }
-                        (ActionKind::DataTransfer { from, to }, None) if self.skipped_copy => format!(
-                            "NOT COPIED (you chose to write without copying): the data stays in `{from}`; `{to}` starts empty"
-                        ),
-                        (ActionKind::DataTransfer { from, to }, None) => format!(
-                            "NOT DONE: {} (copy `{from}` -> `{to}`; this front end cannot run data transfers)",
-                            a.description
-                        ),
-                        _ => a.description.clone(),
-                    });
-                }
+                lines.extend(
+                    confirmed
+                        .plan()
+                        .actions
+                        .iter()
+                        .map(|a| self.transfer.line(a)),
+                );
                 self.mode = Mode::Done(lines);
-                self.focus_summary = true;
+                self.screen.focus_summary = true;
             }
         }
     }
@@ -313,19 +342,15 @@ impl<'a> App<'a> {
         }
     }
 
-    fn refresh(&mut self) {
-        self.fields = self.session.fields();
-    }
-
     fn apply(&mut self, act: Act) -> Effect {
         match act {
             Act::Select(i) => {
-                self.selected = i.min(self.fields.len().saturating_sub(1));
+                self.screen.selected = i.min(self.screen.fields.len().saturating_sub(1));
                 self.message = None;
             }
             Act::BeginEdit => {
                 self.message = None;
-                match self.fields.get(self.selected) {
+                match self.screen.fields.get(self.screen.selected) {
                     Some(f) if !f.editable => {
                         self.message = Some(format!(
                             "`{}` is a secret: it comes only from its environment variable{}",
@@ -336,29 +361,34 @@ impl<'a> App<'a> {
                         ));
                     }
                     Some(_) => {
-                        self.input.clear();
-                        self.focus_input = true;
+                        self.screen.input.clear();
+                        self.screen.focus_input = true;
                         self.mode = Mode::Edit;
                     }
                     None => {}
                 }
             }
             Act::Choose(id) => {
-                self.input = id;
-                self.focus_input = true;
+                self.screen.input = id;
+                self.screen.focus_input = true;
             }
             Act::Stage => {
-                if let Some(key) = self.fields.get(self.selected).map(|f| f.key.clone()) {
-                    match self.session.stage(&key, &self.input) {
+                if let Some(key) = self
+                    .screen
+                    .fields
+                    .get(self.screen.selected)
+                    .map(|f| f.key.clone())
+                {
+                    match self.session.stage(&key, &self.screen.input) {
                         Ok(()) => {
                             self.mode = Mode::List;
                             self.message = None;
-                            self.refresh();
+                            self.screen.fields = self.session.fields();
                         }
                         // Stay in the editor so the text can be fixed.
                         Err(e) => {
                             self.message = Some(e.to_string());
-                            self.focus_input = true;
+                            self.screen.focus_input = true;
                         }
                     }
                 }
@@ -368,9 +398,14 @@ impl<'a> App<'a> {
                 self.message = None;
             }
             Act::Unstage => {
-                if let Some(key) = self.fields.get(self.selected).map(|f| f.key.clone()) {
+                if let Some(key) = self
+                    .screen
+                    .fields
+                    .get(self.screen.selected)
+                    .map(|f| f.key.clone())
+                {
                     self.session.unstage(&key);
-                    self.refresh();
+                    self.screen.fields = self.session.fields();
                 }
             }
             Act::OpenReview => {
@@ -380,16 +415,17 @@ impl<'a> App<'a> {
                 } else {
                     self.message = None;
                     self.mode = Mode::Review(review);
-                    self.focus_summary = true;
+                    self.screen.focus_summary = true;
                 }
             }
             Act::Confirm => {
                 if let Mode::Review(review) = std::mem::replace(&mut self.mode, Mode::List) {
                     let confirmed = review.confirm();
-                    return match self.transfer_pair(&confirmed) {
+                    return match self.transfer.pair(&confirmed) {
                         Some(ids) => {
                             let prefilled = |id: &String| {
-                                self.setup
+                                self.transfer
+                                    .setup
                                     .as_ref()
                                     .and_then(|s| s.endpoints.get(id).cloned())
                                     .unwrap_or_default()
@@ -416,7 +452,7 @@ impl<'a> App<'a> {
             Act::AskSkip => {
                 if let Mode::Endpoints(ask) = std::mem::replace(&mut self.mode, Mode::List) {
                     self.mode = Mode::SkipCopy(ask);
-                    self.focus_summary = true;
+                    self.screen.focus_summary = true;
                 }
             }
             Act::SkipBack => {
@@ -426,7 +462,7 @@ impl<'a> App<'a> {
             }
             Act::SkipYes => {
                 if let Mode::SkipCopy(ask) = std::mem::replace(&mut self.mode, Mode::List) {
-                    self.skipped_copy = true;
+                    self.transfer.skipped_copy = true;
                     return Effect::Write(ask.confirmed);
                 }
             }
@@ -490,7 +526,7 @@ impl<'a> App<'a> {
                         new_text,
                         envs,
                     }));
-                    self.focus_summary = true;
+                    self.screen.focus_summary = true;
                 }
             }
             Err(e) => self.message = Some(e.to_string()),
@@ -499,7 +535,7 @@ impl<'a> App<'a> {
 
     /// Check both answers; on success hand the caller the job to run.
     fn start_copy(&mut self) -> Effect {
-        let (Some(setup), Mode::Endpoints(ask)) = (&self.setup, &mut self.mode) else {
+        let (Some(setup), Mode::Endpoints(ask)) = (&self.transfer.setup, &mut self.mode) else {
             return Effect::None;
         };
         let labels = ["source", "target"];
@@ -539,8 +575,8 @@ impl<'a> App<'a> {
             setup.needs.clone(),
             TransferOptions::default().count_first(true),
         )
-        .with_progress(self.progress.clone());
-        self.progress.clear();
+        .with_progress(self.transfer.progress.clone());
+        self.transfer.progress.clear();
         let (confirmed, ids) = (ask.confirmed.clone(), ask.ids.clone());
         self.message = None;
         self.mode = Mode::Copying(confirmed, ids);
@@ -563,15 +599,15 @@ impl<'a> App<'a> {
         egui::ScrollArea::vertical()
             .max_height((ui.available_height() - 170.0).max(80.0))
             .show(ui, |ui| {
-                for (i, f) in self.fields.iter().enumerate() {
+                for (i, f) in self.screen.fields.iter().enumerate() {
                     let now = f.current.as_deref().unwrap_or("<unset>");
                     let line = match &f.staged {
                         Some(s) => format!("{}   {now} -> {s}", f.key),
                         None => format!("{}   {now}", f.key),
                     };
-                    let r = ui.selectable_label(self.selected == i, line);
+                    let r = ui.selectable_label(self.screen.selected == i, line);
                     // Focus follows Tab and the arrow keys; the focused row is the selected one.
-                    if (r.clicked() || r.has_focus()) && self.selected != i {
+                    if (r.clicked() || r.has_focus()) && self.screen.selected != i {
                         act = Some(Act::Select(i));
                         // The detail pane below was drawn for the old selection: draw once more.
                         ui.ctx().request_repaint();
@@ -582,7 +618,7 @@ impl<'a> App<'a> {
                 }
             });
         ui.separator();
-        if let Some(f) = self.fields.get(self.selected) {
+        if let Some(f) = self.screen.fields.get(self.screen.selected) {
             ui.label(RichText::new(format!("{} ({})", f.key, f.ty.name())).strong());
             ui.label(&f.prompt);
             if let Some(x) = &f.example {
@@ -606,7 +642,11 @@ impl<'a> App<'a> {
         }
         self.message_ui(ui);
         ui.horizontal(|ui| {
-            let editable = self.fields.get(self.selected).is_some_and(|f| f.editable);
+            let editable = self
+                .screen
+                .fields
+                .get(self.screen.selected)
+                .is_some_and(|f| f.editable);
             if ui
                 .add_enabled(editable, egui::Button::new("Edit"))
                 .clicked()
@@ -697,7 +737,7 @@ impl<'a> App<'a> {
         }
         summary(
             ui,
-            &mut self.focus_summary,
+            &mut self.screen.focus_summary,
             text.join(
                 "
 ",
@@ -717,8 +757,8 @@ impl<'a> App<'a> {
 
     fn edit_ui(&mut self, ui: &mut egui::Ui, escape: bool) -> Option<Act> {
         let mut act = escape.then_some(Act::CancelEdit);
-        let needs = self.needs();
-        let Some(f) = self.fields.get(self.selected) else {
+        let needs = self.transfer.needs();
+        let Some(f) = self.screen.fields.get(self.screen.selected) else {
             return Some(Act::CancelEdit);
         };
         ui.heading(format!("Edit {}", f.key));
@@ -731,11 +771,11 @@ impl<'a> App<'a> {
         }
         let label = ui.label("New value");
         let r = ui
-            .add(egui::TextEdit::singleline(&mut self.input).desired_width(f32::INFINITY))
+            .add(egui::TextEdit::singleline(&mut self.screen.input).desired_width(f32::INFINITY))
             .labelled_by(label.id);
-        if self.focus_input {
+        if self.screen.focus_input {
             r.request_focus();
-            self.focus_input = false;
+            self.screen.focus_input = false;
         }
         if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
             act = Some(Act::Stage);
@@ -789,7 +829,7 @@ impl<'a> App<'a> {
         }
         if !r.plan().actions.is_empty() {
             lines.push(
-                if self.setup.is_some() {
+                if self.transfer.setup.is_some() {
                     "Plan (a data transfer runs first, then the file is written):"
                 } else {
                     "Plan (shown, not run by this front end):"
@@ -802,7 +842,7 @@ impl<'a> App<'a> {
         }
         summary(
             ui,
-            &mut self.focus_summary,
+            &mut self.screen.focus_summary,
             lines.join(
                 "
 ",
@@ -824,7 +864,12 @@ impl<'a> App<'a> {
         let Mode::Endpoints(ask) = &mut self.mode else {
             return act;
         };
-        let spec_of = |id: &str| self.setup.as_ref().and_then(|s| s.module.endpoint_spec(id));
+        let spec_of = |id: &str| {
+            self.transfer
+                .setup
+                .as_ref()
+                .and_then(|s| s.module.endpoint_spec(id))
+        };
         let hint = |id: &str| match spec_of(id) {
             Some(EndpointSpec::Path) => "a directory or file path".to_owned(),
             Some(EndpointSpec::None) => "nothing: leave it empty".to_owned(),
@@ -883,7 +928,7 @@ impl<'a> App<'a> {
             from = ask.ids[0],
             to = ask.ids[1]
         );
-        summary(ui, &mut self.focus_summary, warning);
+        summary(ui, &mut self.screen.focus_summary, warning);
         ui.horizontal(|ui| {
             if ui.button("Write without copying").clicked() {
                 act = Some(Act::SkipYes);
@@ -904,7 +949,8 @@ impl<'a> App<'a> {
             ui.label(format!("Copying `{}` -> `{}`", ids[0], ids[1]));
         });
         ui.label(
-            self.progress
+            self.transfer
+                .progress
                 .latest()
                 .map_or_else(|| "starting".to_owned(), |p| p.to_string()),
         );
@@ -923,7 +969,7 @@ impl<'a> App<'a> {
         ui.heading("Done");
         summary(
             ui,
-            &mut self.focus_summary,
+            &mut self.screen.focus_summary,
             lines.join(
                 "
 ",
