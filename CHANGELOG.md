@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.2 — a test pins the GUI and TUI `Transfer` copies together
+
+The GUI and TUI each keep a private `Transfer` on purpose (a shared one would be a public API commitment). A new test, `crates/configurant-gui/tests/transfer_copies_agree.rs`, asserts that their shared methods (`needs`, `pair`, `line`) are the same text in both crates, so the two cannot drift apart. It checks that the extraction found all three methods, and it skips outside the workspace. Verified by changing one string in the TUI copy of `line`: the test failed, and passed again once restored. Test only; no code or API change.
+
 ## 0.13.1 — Internal: smaller `App` types in the GUI and TUI
 
 CodeRipper MOD-005 flagged the `App` types of `configurant-gui` (39 members) and `configurant-tui` (37). Their data-transfer state (`setup`, `report`, `skipped_copy`, `progress`, and the TUI's `ticks`) now lives in a private `Transfer` type that also owns `needs`, the one-transfer lookup and the done-screen line, and the list state (`fields`, `selected`, and in the GUI `input` and the focus flags) in a private `Screen` type. No public item changed. Verified: the GUI (20) and TUI (18) tests pass with all features, clippy is clean, MOD-005 now passes for both crates, and replacing the skipped-copy line's text fails `writing_without_copying_takes_a_deliberate_button_and_a_second_yes`.
