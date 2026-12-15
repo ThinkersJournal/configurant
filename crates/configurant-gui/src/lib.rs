@@ -16,7 +16,7 @@ use configurant::persistant::{
     EndpointSpec, PersistantModule, ProgressCell, TransferEnd, TransferError, TransferJob,
     TransferOptions, TransferReport, parse_endpoint,
 };
-use configurant::{ActionKind, Needs};
+use configurant::{Action, ActionKind, Needs};
 use eframe::egui::{self, Key, RichText};
 
 #[cfg(feature = "scan")]
@@ -114,6 +114,64 @@ enum Act {
     WriteSchema,
 }
 
+/// The data-transfer half of the application's state: what the caller set up and what the copy has done.
+struct Transfer {
+    setup: Option<TransferSetup>,
+    report: Option<String>,
+    skipped_copy: bool,
+    /// What the running copy has done so far (the job writes it, the screen reads it).
+    progress: ProgressCell,
+}
+
+impl Transfer {
+    fn new() -> Self {
+        Transfer {
+            setup: None,
+            report: None,
+            skipped_copy: false,
+            progress: ProgressCell::new(),
+        }
+    }
+
+    fn needs(&self) -> Needs {
+        self.setup
+            .as_ref()
+            .map_or_else(Needs::default, |s| s.needs.clone())
+    }
+
+    /// The one data transfer in a confirmed plan, if this front end can run it.
+    fn pair(&self, confirmed: &Confirmed) -> Option<[String; 2]> {
+        self.setup.as_ref()?;
+        let mut pairs = confirmed
+            .plan()
+            .actions
+            .iter()
+            .filter_map(|a| match &a.kind {
+                ActionKind::DataTransfer { from, to } => Some([from.clone(), to.clone()]),
+                _ => None,
+            });
+        let first = pairs.next()?;
+        pairs.next().is_none().then_some(first)
+    }
+
+    /// The line the done screen shows for one action of the written plan.
+    fn line(&self, a: &Action) -> String {
+        match (&a.kind, &self.report) {
+            (ActionKind::DataTransfer { from, to }, Some(report)) => {
+                format!("Copied `{from}` -> `{to}`: {report}")
+            }
+            (ActionKind::DataTransfer { from, to }, None) if self.skipped_copy => format!(
+                "NOT COPIED (you chose to write without copying): the data stays in `{from}`; `{to}` starts empty"
+            ),
+            (ActionKind::DataTransfer { from, to }, None) => format!(
+                "NOT DONE: {} (copy `{from}` -> `{to}`; this front end cannot run data transfers)",
+                a.description
+            ),
+            _ => a.description.clone(),
+        }
+    }
+}
+
 /// The graphical application: it holds the editing session and what is on screen.
 pub struct App<'a> {
     session: Session<'a>,
@@ -125,11 +183,7 @@ pub struct App<'a> {
     focus_input: bool,
     /// The screen just changed to one with a summary: focus it, so a screen reader reads it.
     focus_summary: bool,
-    setup: Option<TransferSetup>,
-    report: Option<String>,
-    skipped_copy: bool,
-    /// What the running copy has done so far (the job writes it, the screen reads it).
-    progress: ProgressCell,
+    transfer: Transfer,
     #[cfg(feature = "scan")]
     scan: Option<ScanSetup>,
 }
@@ -147,10 +201,7 @@ impl<'a> App<'a> {
             message: None,
             focus_input: false,
             focus_summary: false,
-            setup: None,
-            report: None,
-            skipped_copy: false,
-            progress: ProgressCell::new(),
+            transfer: Transfer::new(),
             #[cfg(feature = "scan")]
             scan: None,
         }
@@ -207,29 +258,8 @@ impl<'a> App<'a> {
     /// Let this front end run the data transfer in a plan (without this it only lists it).
     #[must_use]
     pub fn with_transfer(mut self, setup: TransferSetup) -> Self {
-        self.setup = Some(setup);
+        self.transfer.setup = Some(setup);
         self
-    }
-
-    fn needs(&self) -> Needs {
-        self.setup
-            .as_ref()
-            .map_or_else(Needs::default, |s| s.needs.clone())
-    }
-
-    /// The one data transfer in a confirmed plan, if this front end can run it.
-    fn transfer_pair(&self, confirmed: &Confirmed) -> Option<[String; 2]> {
-        self.setup.as_ref()?;
-        let mut pairs = confirmed
-            .plan()
-            .actions
-            .iter()
-            .filter_map(|a| match &a.kind {
-                ActionKind::DataTransfer { from, to } => Some([from.clone(), to.clone()]),
-                _ => None,
-            });
-        let first = pairs.next()?;
-        pairs.next().is_none().then_some(first)
     }
 
     /// The copy finished (or failed). `Ok` yields the write that was waiting for it; an error writes
@@ -240,7 +270,7 @@ impl<'a> App<'a> {
         };
         match result {
             Ok(report) => {
-                self.report = Some(report.to_string());
+                self.transfer.report = Some(report.to_string());
                 Effect::Write(confirmed)
             }
             Err(e) => {
@@ -260,21 +290,13 @@ impl<'a> App<'a> {
             }
             Ok(()) => {
                 let mut lines = vec![format!("{} change(s) written.", confirmed.changes().len())];
-                for a in &confirmed.plan().actions {
-                    lines.push(match (&a.kind, &self.report) {
-                        (ActionKind::DataTransfer { from, to }, Some(report)) => {
-                            format!("Copied `{from}` -> `{to}`: {report}")
-                        }
-                        (ActionKind::DataTransfer { from, to }, None) if self.skipped_copy => format!(
-                            "NOT COPIED (you chose to write without copying): the data stays in `{from}`; `{to}` starts empty"
-                        ),
-                        (ActionKind::DataTransfer { from, to }, None) => format!(
-                            "NOT DONE: {} (copy `{from}` -> `{to}`; this front end cannot run data transfers)",
-                            a.description
-                        ),
-                        _ => a.description.clone(),
-                    });
-                }
+                lines.extend(
+                    confirmed
+                        .plan()
+                        .actions
+                        .iter()
+                        .map(|a| self.transfer.line(a)),
+                );
                 self.mode = Mode::Done(lines);
                 self.focus_summary = true;
             }
@@ -386,10 +408,11 @@ impl<'a> App<'a> {
             Act::Confirm => {
                 if let Mode::Review(review) = std::mem::replace(&mut self.mode, Mode::List) {
                     let confirmed = review.confirm();
-                    return match self.transfer_pair(&confirmed) {
+                    return match self.transfer.pair(&confirmed) {
                         Some(ids) => {
                             let prefilled = |id: &String| {
-                                self.setup
+                                self.transfer
+                                    .setup
                                     .as_ref()
                                     .and_then(|s| s.endpoints.get(id).cloned())
                                     .unwrap_or_default()
@@ -426,7 +449,7 @@ impl<'a> App<'a> {
             }
             Act::SkipYes => {
                 if let Mode::SkipCopy(ask) = std::mem::replace(&mut self.mode, Mode::List) {
-                    self.skipped_copy = true;
+                    self.transfer.skipped_copy = true;
                     return Effect::Write(ask.confirmed);
                 }
             }
@@ -499,7 +522,7 @@ impl<'a> App<'a> {
 
     /// Check both answers; on success hand the caller the job to run.
     fn start_copy(&mut self) -> Effect {
-        let (Some(setup), Mode::Endpoints(ask)) = (&self.setup, &mut self.mode) else {
+        let (Some(setup), Mode::Endpoints(ask)) = (&self.transfer.setup, &mut self.mode) else {
             return Effect::None;
         };
         let labels = ["source", "target"];
@@ -539,8 +562,8 @@ impl<'a> App<'a> {
             setup.needs.clone(),
             TransferOptions::default().count_first(true),
         )
-        .with_progress(self.progress.clone());
-        self.progress.clear();
+        .with_progress(self.transfer.progress.clone());
+        self.transfer.progress.clear();
         let (confirmed, ids) = (ask.confirmed.clone(), ask.ids.clone());
         self.message = None;
         self.mode = Mode::Copying(confirmed, ids);
@@ -717,7 +740,7 @@ impl<'a> App<'a> {
 
     fn edit_ui(&mut self, ui: &mut egui::Ui, escape: bool) -> Option<Act> {
         let mut act = escape.then_some(Act::CancelEdit);
-        let needs = self.needs();
+        let needs = self.transfer.needs();
         let Some(f) = self.fields.get(self.selected) else {
             return Some(Act::CancelEdit);
         };
@@ -789,7 +812,7 @@ impl<'a> App<'a> {
         }
         if !r.plan().actions.is_empty() {
             lines.push(
-                if self.setup.is_some() {
+                if self.transfer.setup.is_some() {
                     "Plan (a data transfer runs first, then the file is written):"
                 } else {
                     "Plan (shown, not run by this front end):"
@@ -824,7 +847,12 @@ impl<'a> App<'a> {
         let Mode::Endpoints(ask) = &mut self.mode else {
             return act;
         };
-        let spec_of = |id: &str| self.setup.as_ref().and_then(|s| s.module.endpoint_spec(id));
+        let spec_of = |id: &str| {
+            self.transfer
+                .setup
+                .as_ref()
+                .and_then(|s| s.module.endpoint_spec(id))
+        };
         let hint = |id: &str| match spec_of(id) {
             Some(EndpointSpec::Path) => "a directory or file path".to_owned(),
             Some(EndpointSpec::None) => "nothing: leave it empty".to_owned(),
@@ -904,7 +932,8 @@ impl<'a> App<'a> {
             ui.label(format!("Copying `{}` -> `{}`", ids[0], ids[1]));
         });
         ui.label(
-            self.progress
+            self.transfer
+                .progress
                 .latest()
                 .map_or_else(|| "starting".to_owned(), |p| p.to_string()),
         );
