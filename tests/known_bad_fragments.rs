@@ -220,6 +220,51 @@ fn two_mounts_of_one_fragment_under_different_names_both_work() {
 }
 
 #[test]
+fn two_mounts_of_one_fragment_load_independently_and_keep_secrets_apart() {
+    let s = Schema::parse_with(
+        &app(""),
+        &[
+            Mount::new("public", FRAGMENT),
+            Mount::new("admin", FRAGMENT),
+        ],
+    )
+    .expect("mounts");
+    assert_eq!(
+        s.get("public.port").unwrap().flag.as_deref(),
+        Some("--public-port")
+    );
+    assert_eq!(
+        s.get("admin.port").unwrap().flag.as_deref(),
+        Some("--admin-port")
+    );
+    assert!(s.table("public.site").is_some() && s.table("admin.site").is_some());
+
+    let canary = "canary-two-mounts-s3cr3t";
+    let env = BTreeMap::from([
+        ("APP_PUBLIC_PORT".to_owned(), "9000".to_owned()),
+        ("APP_ADMIN_TOKEN".to_owned(), canary.to_owned()),
+    ]);
+    let cfg = Loader::new(&s)
+        .env(env)
+        .cli(vec!["--admin-port=7000".into()])
+        .build()
+        .expect("loads");
+    // Each mount sees only its own env var and flag; the untouched value keeps its default.
+    assert_eq!(cfg.get::<i64>("public.port").unwrap(), 9000);
+    assert_eq!(cfg.get::<i64>("admin.port").unwrap(), 7000);
+    // The secret set on `admin` is not visible through `public`, and never in any output.
+    assert!(cfg.get::<String>("public.tls.token").is_err());
+    let shown = format!(
+        "{:?} {} {:?} {}",
+        cfg.explain("admin.tls.token").unwrap(),
+        cfg.explain("admin.tls.token").unwrap(),
+        cfg.explain("public.port").unwrap(),
+        s.help()
+    );
+    assert!(!shown.contains(canary), "{shown}");
+}
+
+#[test]
 fn a_bad_mount_name_is_refused() {
     let e = Schema::parse_with(&app(""), &[Mount::new("web host", FRAGMENT)]).expect_err("refused");
     assert!(matches!(e, SchemaError::BadKey(_)), "{e:?}");
