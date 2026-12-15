@@ -114,6 +114,16 @@ enum Act {
     WriteSchema,
 }
 
+/// What the value list and its editor show: the rows, the selected one, the text being typed and where focus goes.
+struct Screen {
+    fields: Vec<Field>,
+    selected: usize,
+    input: String,
+    focus_input: bool,
+    /// The screen just changed to one with a summary: focus it, so a screen reader reads it.
+    focus_summary: bool,
+}
+
 /// The data-transfer half of the application's state: what the caller set up and what the copy has done.
 struct Transfer {
     setup: Option<TransferSetup>,
@@ -175,14 +185,9 @@ impl Transfer {
 /// The graphical application: it holds the editing session and what is on screen.
 pub struct App<'a> {
     session: Session<'a>,
-    fields: Vec<Field>,
-    selected: usize,
-    input: String,
+    screen: Screen,
     mode: Mode,
     message: Option<String>,
-    focus_input: bool,
-    /// The screen just changed to one with a summary: focus it, so a screen reader reads it.
-    focus_summary: bool,
     transfer: Transfer,
     #[cfg(feature = "scan")]
     scan: Option<ScanSetup>,
@@ -194,13 +199,15 @@ impl<'a> App<'a> {
         let fields = session.fields();
         App {
             session,
-            fields,
-            selected: 0,
-            input: String::new(),
+            screen: Screen {
+                fields,
+                selected: 0,
+                input: String::new(),
+                focus_input: false,
+                focus_summary: false,
+            },
             mode: Mode::List,
             message: None,
-            focus_input: false,
-            focus_summary: false,
             transfer: Transfer::new(),
             #[cfg(feature = "scan")]
             scan: None,
@@ -298,7 +305,7 @@ impl<'a> App<'a> {
                         .map(|a| self.transfer.line(a)),
                 );
                 self.mode = Mode::Done(lines);
-                self.focus_summary = true;
+                self.screen.focus_summary = true;
             }
         }
     }
@@ -336,18 +343,18 @@ impl<'a> App<'a> {
     }
 
     fn refresh(&mut self) {
-        self.fields = self.session.fields();
+        self.screen.fields = self.session.fields();
     }
 
     fn apply(&mut self, act: Act) -> Effect {
         match act {
             Act::Select(i) => {
-                self.selected = i.min(self.fields.len().saturating_sub(1));
+                self.screen.selected = i.min(self.screen.fields.len().saturating_sub(1));
                 self.message = None;
             }
             Act::BeginEdit => {
                 self.message = None;
-                match self.fields.get(self.selected) {
+                match self.screen.fields.get(self.screen.selected) {
                     Some(f) if !f.editable => {
                         self.message = Some(format!(
                             "`{}` is a secret: it comes only from its environment variable{}",
@@ -358,20 +365,25 @@ impl<'a> App<'a> {
                         ));
                     }
                     Some(_) => {
-                        self.input.clear();
-                        self.focus_input = true;
+                        self.screen.input.clear();
+                        self.screen.focus_input = true;
                         self.mode = Mode::Edit;
                     }
                     None => {}
                 }
             }
             Act::Choose(id) => {
-                self.input = id;
-                self.focus_input = true;
+                self.screen.input = id;
+                self.screen.focus_input = true;
             }
             Act::Stage => {
-                if let Some(key) = self.fields.get(self.selected).map(|f| f.key.clone()) {
-                    match self.session.stage(&key, &self.input) {
+                if let Some(key) = self
+                    .screen
+                    .fields
+                    .get(self.screen.selected)
+                    .map(|f| f.key.clone())
+                {
+                    match self.session.stage(&key, &self.screen.input) {
                         Ok(()) => {
                             self.mode = Mode::List;
                             self.message = None;
@@ -380,7 +392,7 @@ impl<'a> App<'a> {
                         // Stay in the editor so the text can be fixed.
                         Err(e) => {
                             self.message = Some(e.to_string());
-                            self.focus_input = true;
+                            self.screen.focus_input = true;
                         }
                     }
                 }
@@ -390,7 +402,12 @@ impl<'a> App<'a> {
                 self.message = None;
             }
             Act::Unstage => {
-                if let Some(key) = self.fields.get(self.selected).map(|f| f.key.clone()) {
+                if let Some(key) = self
+                    .screen
+                    .fields
+                    .get(self.screen.selected)
+                    .map(|f| f.key.clone())
+                {
                     self.session.unstage(&key);
                     self.refresh();
                 }
@@ -402,7 +419,7 @@ impl<'a> App<'a> {
                 } else {
                     self.message = None;
                     self.mode = Mode::Review(review);
-                    self.focus_summary = true;
+                    self.screen.focus_summary = true;
                 }
             }
             Act::Confirm => {
@@ -439,7 +456,7 @@ impl<'a> App<'a> {
             Act::AskSkip => {
                 if let Mode::Endpoints(ask) = std::mem::replace(&mut self.mode, Mode::List) {
                     self.mode = Mode::SkipCopy(ask);
-                    self.focus_summary = true;
+                    self.screen.focus_summary = true;
                 }
             }
             Act::SkipBack => {
@@ -513,7 +530,7 @@ impl<'a> App<'a> {
                         new_text,
                         envs,
                     }));
-                    self.focus_summary = true;
+                    self.screen.focus_summary = true;
                 }
             }
             Err(e) => self.message = Some(e.to_string()),
@@ -586,15 +603,15 @@ impl<'a> App<'a> {
         egui::ScrollArea::vertical()
             .max_height((ui.available_height() - 170.0).max(80.0))
             .show(ui, |ui| {
-                for (i, f) in self.fields.iter().enumerate() {
+                for (i, f) in self.screen.fields.iter().enumerate() {
                     let now = f.current.as_deref().unwrap_or("<unset>");
                     let line = match &f.staged {
                         Some(s) => format!("{}   {now} -> {s}", f.key),
                         None => format!("{}   {now}", f.key),
                     };
-                    let r = ui.selectable_label(self.selected == i, line);
+                    let r = ui.selectable_label(self.screen.selected == i, line);
                     // Focus follows Tab and the arrow keys; the focused row is the selected one.
-                    if (r.clicked() || r.has_focus()) && self.selected != i {
+                    if (r.clicked() || r.has_focus()) && self.screen.selected != i {
                         act = Some(Act::Select(i));
                         // The detail pane below was drawn for the old selection: draw once more.
                         ui.ctx().request_repaint();
@@ -605,7 +622,7 @@ impl<'a> App<'a> {
                 }
             });
         ui.separator();
-        if let Some(f) = self.fields.get(self.selected) {
+        if let Some(f) = self.screen.fields.get(self.screen.selected) {
             ui.label(RichText::new(format!("{} ({})", f.key, f.ty.name())).strong());
             ui.label(&f.prompt);
             if let Some(x) = &f.example {
@@ -629,7 +646,11 @@ impl<'a> App<'a> {
         }
         self.message_ui(ui);
         ui.horizontal(|ui| {
-            let editable = self.fields.get(self.selected).is_some_and(|f| f.editable);
+            let editable = self
+                .screen
+                .fields
+                .get(self.screen.selected)
+                .is_some_and(|f| f.editable);
             if ui
                 .add_enabled(editable, egui::Button::new("Edit"))
                 .clicked()
@@ -720,7 +741,7 @@ impl<'a> App<'a> {
         }
         summary(
             ui,
-            &mut self.focus_summary,
+            &mut self.screen.focus_summary,
             text.join(
                 "
 ",
@@ -741,7 +762,7 @@ impl<'a> App<'a> {
     fn edit_ui(&mut self, ui: &mut egui::Ui, escape: bool) -> Option<Act> {
         let mut act = escape.then_some(Act::CancelEdit);
         let needs = self.transfer.needs();
-        let Some(f) = self.fields.get(self.selected) else {
+        let Some(f) = self.screen.fields.get(self.screen.selected) else {
             return Some(Act::CancelEdit);
         };
         ui.heading(format!("Edit {}", f.key));
@@ -754,11 +775,11 @@ impl<'a> App<'a> {
         }
         let label = ui.label("New value");
         let r = ui
-            .add(egui::TextEdit::singleline(&mut self.input).desired_width(f32::INFINITY))
+            .add(egui::TextEdit::singleline(&mut self.screen.input).desired_width(f32::INFINITY))
             .labelled_by(label.id);
-        if self.focus_input {
+        if self.screen.focus_input {
             r.request_focus();
-            self.focus_input = false;
+            self.screen.focus_input = false;
         }
         if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
             act = Some(Act::Stage);
@@ -825,7 +846,7 @@ impl<'a> App<'a> {
         }
         summary(
             ui,
-            &mut self.focus_summary,
+            &mut self.screen.focus_summary,
             lines.join(
                 "
 ",
@@ -911,7 +932,7 @@ impl<'a> App<'a> {
             from = ask.ids[0],
             to = ask.ids[1]
         );
-        summary(ui, &mut self.focus_summary, warning);
+        summary(ui, &mut self.screen.focus_summary, warning);
         ui.horizontal(|ui| {
             if ui.button("Write without copying").clicked() {
                 act = Some(Act::SkipYes);
@@ -952,7 +973,7 @@ impl<'a> App<'a> {
         ui.heading("Done");
         summary(
             ui,
-            &mut self.focus_summary,
+            &mut self.screen.focus_summary,
             lines.join(
                 "
 ",
