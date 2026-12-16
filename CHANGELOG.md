@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.4 — hub card example range ends on the closing brace
+
+`easyants-card.toml` named `example_lines = [2, 10]`, one line short of the quickstart's final `}`, so the hub showed a program without its closing brace (found by the hub's fresh-eyes trial 2026-12-16). The range is now `[2, 11]`. New test `the_card_range_is_the_whole_example` reads the card and requires the range to start after the SPDX header, end on the example's last line, which must be `}`, and keep braces balanced. Checked by restoring `[2, 10]`: the test fails; with `[2, 11]` it passes. The earlier card tests only ran the example and compared it with the README, and never read the range.
+
 ## 0.13.3 — README: Rust version, `project` options, `migrate --from`; a test for plans with two transfers
 
 A fourth fresh-eyes trial (a Sonnet subagent given only the README, building 0.13.2 from a local export) passed the quickstart, a four-setting program with file, environment and flags, and every CLI subcommand named. It needed three guesses, now answered in the README: the Rust version (1.95, edition 2024), what `project` reads (`--file`, and `--from-env` for the process environment), and what `migrate --from` means.
