@@ -38,7 +38,10 @@ fn the_card_range_is_the_whole_example() {
     let card: toml::Table = include_str!("../easyants-card.toml")
         .parse()
         .expect("the card is TOML");
-    assert_eq!(card["example_path"].as_str(), Some("examples/quickstart.rs"));
+    assert_eq!(
+        card["example_path"].as_str(),
+        Some("examples/quickstart.rs")
+    );
     let lines = card["example_lines"].as_array().expect("example_lines");
     let (first, last) = (
         usize::try_from(lines[0].as_integer().unwrap()).unwrap(),
