@@ -95,6 +95,6 @@ Read whole: 55 of 61 rules clean, 6 with findings; `configurant-gui` alone with 
 | 52 | SUP-005: more than three versions of `hashbrown` (0.14.5, 0.15.5, 0.16.1, 0.17.2) and `windows-sys` (0.52.0, 0.59.0, 0.61.2, 0.101.0) | **Upstream, nothing to change here.** `hashbrown`: `dashmap` (via `lsp-bridge` 0.4.4, `configurant-scan`), `petgraph` 0.8.3, `gpu-allocator` 0.28.0 (`wgpu`), `accesskit_consumer` 0.39.3. `windows-sys`: `glutin` 0.32.3, `rustix` 0.38.44 (via `winit`), and the current ones. Re-check on the next `eframe`, `wgpu`, `winit` bump |
 | 53 | WSP-011: branch protection unverifiable with the sweep's token | CodeRipper's finding (token scope), reported to CodeRipper; not ours to fix here |
 
-`ci.yml` stays pinned to CodeRipper 0.48.1 (by SHA) until 0.52.0 has a tag.
+`ci.yml` now pins CodeRipper 0.52.0 by commit (`ccde62b9`, tag `v0.52.0`, published to crates.io); it was 0.48.1 while 0.52.0 had no tag.
 
 Rows needing a CireSnave call: none open (8 first looks for a way that needs no person). Rows needing a PM call: none open.
