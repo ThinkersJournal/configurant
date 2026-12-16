@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.3 — README: Rust version, `project` options, `migrate --from`; a test for plans with two transfers
+
+A fourth fresh-eyes trial (a Sonnet subagent given only the README, building 0.13.2 from a local export) passed the quickstart, a four-setting program with file, environment and flags, and every CLI subcommand named. It needed three guesses, now answered in the README: the Rust version (1.95, edition 2024), what `project` reads (`--file`, and `--from-env` for the process environment), and what `migrate --from` means.
+
+A mutation pass over the tests of 0.12.2 to 0.13.2 (seven mutations: three on the mount env, flag and table names, four on the private `Transfer`) found one survivor: a `pair` that took the first of several data transfers instead of none. New TUI test `a_plan_with_two_transfers_starts_neither_and_says_so` kills it (checked by applying the mutation: the test fails; restored: it passes). The GUI copy of `pair` is pinned to the TUI's by `transfer_copies_agree`. No code or API change.
+
 ## 0.13.2 — a test pins the GUI and TUI `Transfer` copies together
 
 The GUI and TUI each keep a private `Transfer` on purpose (a shared one would be a public API commitment). A new test, `crates/configurant-gui/tests/transfer_copies_agree.rs`, asserts that their shared methods (`needs`, `pair`, `line`) are the same text in both crates, so the two cannot drift apart. It checks that the extraction found all three methods, and it skips outside the workspace. Verified by changing one string in the TUI copy of `line`: the test failed, and passed again once restored. Test only; no code or API change.
