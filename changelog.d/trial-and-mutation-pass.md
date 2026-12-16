@@ -1,0 +1,5 @@
+kind: README: Rust version, `project` options, `migrate --from`; a test for plans with two transfers
+---
+A fourth fresh-eyes trial (a Sonnet subagent given only the README, building 0.13.2 from a local export) passed the quickstart, a four-setting program with file, environment and flags, and every CLI subcommand named. It needed three guesses, now answered in the README: the Rust version (1.95, edition 2024), what `project` reads (`--file`, and `--from-env` for the process environment), and what `migrate --from` means.
+
+A mutation pass over the tests of 0.12.2 to 0.13.2 (seven mutations: three on the mount env, flag and table names, four on the private `Transfer`) found one survivor: a `pair` that took the first of several data transfers instead of none. New TUI test `a_plan_with_two_transfers_starts_neither_and_says_so` kills it (checked by applying the mutation: the test fails; restored: it passes). The GUI copy of `pair` is pinned to the TUI's by `transfer_copies_agree`. No code or API change.

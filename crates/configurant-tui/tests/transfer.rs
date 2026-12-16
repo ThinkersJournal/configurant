@@ -345,3 +345,63 @@ fn the_copy_screen_shows_how_far_the_copy_got_in_place_of_a_bare_spinner() {
     assert!(before.contains("starting"));
     assert!(after.contains("checking the copy: 3 of 3 records"));
 }
+
+/// Two backend values change in one plan: that is two data transfers, and this front end runs exactly one,
+/// so it must not start either. (Mutation pass 2026-12-15: a `pair` that took the first of several survived.)
+#[test]
+fn a_plan_with_two_transfers_starts_neither_and_says_so() {
+    const TWO: &str = r#"
+[project]
+name = "demo"
+version = "0.1.0"
+summary = "a demo"
+schema_version = 1
+
+[[value]]
+key = "storage.backend"
+type = "string"
+default = "memory"
+description = "where records are kept"
+provider = "persistant"
+
+[[value]]
+key = "cache.backend"
+type = "string"
+default = "memory"
+description = "where the cache is kept"
+provider = "persistant"
+"#;
+    let schema = Schema::parse(TWO).unwrap();
+    let mut modules = Modules::new();
+    modules.register(Box::new(module())).unwrap();
+    let config = Loader::new(&schema)
+        .modules(&modules)
+        .file(
+            "demo.toml",
+            "[storage]\nbackend = \"fs\"\n[cache]\nbackend = \"fs\"\n",
+        )
+        .build()
+        .unwrap();
+    let mut app = App::new(Session::new(&config, Some(&modules))).with_transfer(setup(&[]));
+    for _ in 0..2 {
+        press(&mut app, KeyCode::Enter);
+        type_text(&mut app, "memory");
+        press(&mut app, KeyCode::Enter);
+        press(&mut app, KeyCode::Down);
+    }
+    press(&mut app, KeyCode::Char('r'));
+    let s = screen(&app);
+    assert!(
+        s.contains("storage.backend") && s.contains("cache.backend"),
+        "{s}"
+    );
+    let effect = press(&mut app, KeyCode::Char('y'));
+    let Effect::Write(confirmed) = effect else {
+        panic!(
+            "two transfers must not start a copy: {effect:?}\n{}",
+            screen(&app)
+        );
+    };
+    app.wrote(Ok(()), &confirmed);
+    assert!(screen(&app).contains("NOT DONE"), "{}", screen(&app));
+}

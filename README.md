@@ -100,15 +100,15 @@ validates with named errors, and
 and humans can edit, and the application reads values through the library. **Secrets are enforced**:
 never printed, never read from a file or a flag; they come from the environment, or from a named `source` that `configurant-secrets` fetches (the environment still wins).
 
-The commands below need the binary: `cargo install configurant`. The `examples/` files they name ship in the crate and the [repository](https://github.com/ThinkersJournal/configurant), but `cargo install` leaves no copy to point at: clone the repository or use your own schema. `configurant-tui`, `configurant-gui` and `configurant-scan` are separate installs.
+The commands below need the binary: `cargo install configurant`. The `examples/` files they name ship in the crate and the [repository](https://github.com/ThinkersJournal/configurant), but `cargo install` leaves no copy to point at: clone the repository or use your own schema. `configurant-tui`, `configurant-gui` and `configurant-scan` are separate installs. ConfigurAnt needs Rust 1.95 or newer (edition 2024).
 
 ```
 configurant check   examples/configurant.toml
 configurant describe examples/configurant.toml
-configurant migrate examples/configurant.toml app.toml --from 1   # prints; --write saves app.toml.bak first
+configurant migrate examples/configurant.toml app.toml --from 1   # prints; --from is the version of a file with no `config_version` line; --write saves app.toml.bak first
 configurant json-schema examples/configurant.toml > configurant.schema.json   # for editors (taplo, Even Better TOML); secrets left out
-configurant project examples/configurant.toml --format wrangler   # a host's settings block (`--format env`, `wrangler` or `compose`); secrets named, never printed
-DEMO_PORT=9000 configurant explain examples/configurant.toml server.port -- --port 9100
+configurant project examples/configurant.toml --format wrangler   # a host's settings block (`--format env`, `wrangler` or `compose`); secrets named, never printed; reads schema defaults and `--file app.toml`, plus the process environment with `--from-env`
+DEMO_PORT=9000 configurant explain examples/configurant.toml server.port -- --port 9100   # reads this process's environment; `--file app.toml` layers a file
 ```
 
 ```rust
