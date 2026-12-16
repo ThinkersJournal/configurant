@@ -82,8 +82,10 @@ fn a_read_only_file_is_refused_and_left_alone() {
     fs::set_permissions(&file, p.clone()).unwrap();
     let saved = save_with_backup(&file, "a = 1\n", "a = 2\n");
     let text = fs::read_to_string(&file).unwrap();
-    #[allow(clippy::permissions_set_readonly_false)]
-    // only so the temporary directory can be removed
+    #[allow(
+        clippy::permissions_set_readonly_false,
+        reason = "only so the temporary directory can be removed"
+    )]
     p.set_readonly(false);
     fs::set_permissions(&file, p).unwrap();
     assert!(saved.is_err());
