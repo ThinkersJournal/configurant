@@ -997,7 +997,10 @@ fn an_unknown_migration_operation_suggests_too() {
         "{MINIMAL}\n[[migration]]\nfrom = 1\nto = 2\nops = [{{ op = \"renme\", from = \"a\", to = \"b\" }}]\n"
     );
     let e = parse_error(&text);
-    assert!(e.contains("did you mean `rename`?"), "{e}");
+    assert!(
+        e.contains("did you mean `rename`?"),
+        "the parse error did not suggest `rename`"
+    );
 }
 
 #[test]
