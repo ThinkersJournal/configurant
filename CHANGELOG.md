@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0 — **BREAKING**: persistant 0.30; newest capant, httpant and redactant
+
+`persistant` 0.29.6 to 0.30.2 (root crate, `configurant-gui`, `configurant-tui`); a project that uses `configurant::persistant` must move its own `persistant` dependency to 0.30 (`docs/UPGRADING.md`). No source change was needed: the whole workspace compiles with all targets and features. Also taken to their newest in the lock file: `capant` 0.1.23, `httpant` and its client, core and server crates 0.10.2, `redactant` 0.1.21 (CodeRipper SUP-015, sweep of 2026-12-16). `generic-array` stays held upstream (`ROADMAP.md` row 49).
+
+The advisory `portfolio` job now calls CodeRipper's reusable workflow at tag `v0.52.2` (commit `031706d9`), pinned by commit as before; that workflow sets the CodeRipper version it installs (0.52.0 at that commit), so the job's own log is the proof of what ran.
+
 ## 0.13.5 — smaller `schema.rs`, a glossary, six dependencies refreshed, a lint reason
 
 Findings of a whole-repository CodeRipper 0.52.0 sweep (`ROADMAP.md` rows 48 to 53): the schema's self-checks moved to `src/schema/check.rs` (MOD-005; no behaviour change, no public API change); `GLOSSARY.md` added (DOC-009); `indoc`, `jobserver`, `rustc-hash`, `zlib-rs`, `zune-core` and `zune-jpeg` taken to their newest versions in the lock file (SUP-015); the one `allow` without a reason now has one (GOV-010). Not ours, recorded in the ROADMAP: `generic-array` is held at 0.14.7 by `crypto-common`, and the duplicate `hashbrown` and `windows-sys` versions come from `eframe`, `wgpu`, `winit`, `petgraph` and `lsp-bridge`.

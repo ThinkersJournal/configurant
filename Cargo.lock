@@ -133,7 +133,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -694,9 +693,9 @@ dependencies = [
 
 [[package]]
 name = "capant"
-version = "0.1.20"
+version = "0.1.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7277a866ef753ef96cab58f14b22e41318fbc96aa71a4ca3ec34bce4502462c4"
+checksum = "f123158d249a807216428145628cfe2528a3b8a60a368c2f69648a7042ce7a32"
 
 [[package]]
 name = "castaway"
@@ -881,7 +880,7 @@ dependencies = [
 
 [[package]]
 name = "configurant"
-version = "0.13.5"
+version = "0.14.0"
 dependencies = [
  "clap",
  "persistant",
@@ -898,7 +897,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-gui"
-version = "0.13.5"
+version = "0.14.0"
 dependencies = [
  "clap",
  "configurant",
@@ -911,7 +910,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-scan"
-version = "0.13.5"
+version = "0.14.0"
 dependencies = [
  "clap",
  "configurant",
@@ -926,7 +925,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-secretant"
-version = "0.13.5"
+version = "0.14.0"
 dependencies = [
  "configurant",
  "configurant-secrets",
@@ -936,7 +935,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-secrets"
-version = "0.13.5"
+version = "0.14.0"
 dependencies = [
  "configurant",
  "tempfile",
@@ -946,7 +945,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-tui"
-version = "0.13.5"
+version = "0.14.0"
 dependencies = [
  "clap",
  "configurant",
@@ -958,7 +957,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-web"
-version = "0.13.5"
+version = "0.14.0"
 dependencies = [
  "configurant",
  "getrandom 0.4.4",
@@ -2130,9 +2129,9 @@ dependencies = [
 
 [[package]]
 name = "httpant"
-version = "0.10.0"
+version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "79e1786fba49d3082b9d4ac6f07d518af793b7a08869920a46bb8e63aa707a0a"
+checksum = "70d8467d24f967987b0a377920aae407ca96dc1b0cce37cd35caa6611f0b7ca8"
 dependencies = [
  "httpant-client",
  "httpant-core",
@@ -2141,9 +2140,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-client"
-version = "0.10.0"
+version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ae8d18d8d49e8b12f174bdd7ed9a7211253b4ccc2e900950833bc147fd3d2ffc"
+checksum = "f77700cad5869b568f60f97f6d157704caed901a510a25dcd44c2fcf464adcd6"
 dependencies = [
  "bytes",
  "http-body",
@@ -2156,9 +2155,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-core"
-version = "0.10.0"
+version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ce96c5ad255561e6234783a0f3bfb26a916ff82ac12c4232d3add0c726bfaa52"
+checksum = "22e42ce7562ac70bb85dd345b8ddb398cda334019074a98e8901f0168efb7f94"
 dependencies = [
  "bytes",
  "http",
@@ -2173,9 +2172,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-server"
-version = "0.10.0"
+version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4db733fe7337072671063a88988259dc327c19b3af0a6ad07a707f6ae2aa44ea"
+checksum = "7e02ad500c25843d55416222618abdf3674ddb1422c17b529799da0ca4e59ff9"
 dependencies = [
  "http-body",
  "httpant-core",
@@ -3595,9 +3594,9 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "persistant"
-version = "0.29.6"
+version = "0.30.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e2e4e553910d84fc2549f6a5d95d98864b57ca9c7fd8a3d87307a1590d5b0bf4"
+checksum = "8ebfdf176f37844314695dd4213d77f81421a2f902f1b40be2fa68373a0ab6e0"
 dependencies = [
  "futures-util",
  "opendal",
@@ -3613,18 +3612,18 @@ dependencies = [
 
 [[package]]
 name = "persistant-blob"
-version = "0.29.6"
+version = "0.30.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ccc8bc0aed06d6261ed8d5c196462f88d61d88064358b4d542c6f34c97e53115"
+checksum = "1a5d0909df3d32e258747268316a00c6be7c95d34937bbb82e613f071d8208d4"
 dependencies = [
  "persistant-core",
 ]
 
 [[package]]
 name = "persistant-core"
-version = "0.29.6"
+version = "0.30.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1aa1211826fcc59b36b6c982dc14216b2bb5637c59356dd306a1855efd3d71f8"
+checksum = "1e1fe6e112c145ccd85dde92f55cbb00693e330c0793c8e46d5eacf0c11aea33"
 dependencies = [
  "capant",
  "windows-sys 0.101.0",
@@ -3632,9 +3631,9 @@ dependencies = [
 
 [[package]]
 name = "persistant-kv"
-version = "0.29.6"
+version = "0.30.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b205a39bb89c02acb249f8d772938a4db0479e931675acbfbdd832671f4b86c6"
+checksum = "8c3a6af9b5351e25cf59bfc1342f6023a9073cd9b3a709f8f5ae091cd41c7e0f"
 dependencies = [
  "persistant-blob",
  "persistant-core",
@@ -3645,9 +3644,9 @@ dependencies = [
 
 [[package]]
 name = "persistant-opendal"
-version = "0.29.6"
+version = "0.30.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b908919d5b2bb43339796d41889e7e75ddd5d643ef54e7755bac8c64764c792c"
+checksum = "469a9e7a92b7203b0553e73f1f7a8ffd890bc7c3e6c6b90af6e7d78a3de242c9"
 dependencies = [
  "futures-util",
  "opendal",
@@ -3658,9 +3657,9 @@ dependencies = [
 
 [[package]]
 name = "persistant-relational"
-version = "0.29.6"
+version = "0.30.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b4573c29bd2dde95b28f8a5968ec6694cb024f2c5f52f6b05605f207be70d865"
+checksum = "8c97c52cdb5c9312588e7902f2f750b156fcb5ac76acec292aa37bc872ce1225"
 dependencies = [
  "persistant-core",
 ]
@@ -4251,9 +4250,9 @@ dependencies = [
 
 [[package]]
 name = "redactant"
-version = "0.1.17"
+version = "0.1.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "de88d3a0d5dbaf8263b6edc0d7239b3a7f2936d6b9d2577995c0cf92149fd114"
+checksum = "e66e9305440f1ae735527f69a44b9a1da831987cf84b52f50be1a1b5502feb95"
 dependencies = [
  "hmac",
  "sha2 0.11.3",
@@ -4835,7 +4834,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.6",
  "windows-sys 0.61.2",
