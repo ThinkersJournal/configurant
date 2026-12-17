@@ -78,3 +78,69 @@ now fails fast, but that single mutant was not re-run after the change.
 
 Totals for the 43-mutant proof run (before `finished_soon`): 30 caught, 16 timeouts, 1 equivalent miss. After it, 13 of the 16
 timeouts are caught; the 2 `percent_decode` loops and `actor.rs` 189 remain timeouts or are unproven.
+
+## Workspace members, PR 2 (2026-12-17: tui, gui, scan)
+
+Same method as above (`cargo mutants --package <member> --all-features --jobs 1 --timeout-multiplier 3`), then each survivor
+group re-run alone with the new tests in the tree. A "survivor" below is a mutant that was missed or timed out in the whole-member
+run; "left" is what no re-run caught.
+
+| Member | Mutants | Caught | Missed | Timeout | Unviable | Survivors (missed + timeout) | Caught by re-run | Timeout in re-run | Left |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `configurant-tui` | 168 | 80 | 47 | 0 | 41 | 47 | 32 | 7 | 8 |
+| `configurant-gui` | 103 | 44 | 35 | 1 | 23 | 36 | 12 | 7 | 17 |
+| `configurant-scan` | 259 | 201 | 36 | 2 | 20 | 38 | 30 | 0 | 8 |
+
+A re-run timeout is the mutated binary hanging under a test (it goes on to open a terminal or window instead of refusing), which
+the timeout reports; it counts as detected, as in the earlier timeouts. "Left" is computed as survivors minus caught minus
+re-run timeouts, over every re-run output, and each is named below.
+
+### Killed (tests added)
+
+- `tui` and `gui` `scan_ui.rs`: the `Debug` of a scan job names its root and server and never the schema text; a missing server or
+  an unparseable schema is a scan error, not an empty result; the header names computed reads and shows no conflict line when
+  there is none.
+- `tui` `lib.rs`: `Up`/`k`, `u` unstage, `q`/`Esc` quit, `Backspace`, review `n`/`Esc` back; the list, edit and scan hints; the
+  proposal list's `Up`/`k` and `Esc`/`q`; the endpoint prompt's per-backend hint, active-line marker, `Tab`, `Enter`, `Backspace`
+  and `Esc`; the Scanning screen and its spinner; the review's restart line and plan line.
+- `gui` `lib.rs`: the endpoint hints; the review's restart line and plan line; only `Enter` in an endpoint box starts the copy, not
+  leaving it.
+- `tui` and `gui` `main.rs`: a schema that cannot be read or parsed, a config path that is a directory (but a missing file is fine),
+  and a wrong `--endpoint` answer each exit 2 with one line naming the cause, and an answer is never echoed. The mutants that make
+  the binary go on to open the terminal or window instead of refusing hang under the test, which the timeout reports (7 per member).
+- `scan` `rust.rs`, `lang.rs`, `lib.rs`: the Rust reader's line and UTF-16 column of the identifier, comment handling, a macro's
+  second argument, computed and escaped and multi-line names, the default shapes (string, boolean, integer, `-5`, `1_000`, not a
+  float or a call), `source_files` order; the Python and TypeScript readers' defaults, writes versus reads, look-alikes and the
+  line and column handed to the server; the secret-name test by word and by ending; the guessed key; the report's computed-name and
+  look-alike lines; the TypeScript default server and its `--stdio`.
+
+### Equivalent or a judgement (no test can tell, and why)
+
+- `scan` `rust.rs` 172:55 (`end + 1` to `end - 1` or `end * 1`, after the comma of a macro's first argument): the offset is read only
+  for a function read followed by `.unwrap_or`, and a function read has no second argument.
+- `scan` `main.rs` 77:23 (`||` to `&&` in `on_path`): the only difference is that a bare command found on `PATH` is returned as a
+  full path, which starts the same program.
+
+### Timeouts (justified, not killed)
+
+- `scan` `rust.rs` 157:16 (`+=` to `*=` in `skip_ws`): the cursor stays at zero, the loop never ends, and the run is stopped by the
+  timeout. A hang is a failure the tests do detect.
+- `scan` `lsp.rs` 124:32 (`||` to `&&` in the wait for the server): the wait no longer ends at the deadline, so the call hangs until the
+  timeout.
+
+### Not killed here, named with the reason
+
+- `scan` `lsp.rs` 124:54, 124:65, 135:9: the position arithmetic of the grace period and the server's shutdown need a running language
+  server; `tests/real_rust_analyzer.rs` and the Python and TypeScript ones run only where one is installed. Not run here.
+- `tui` `lib.rs` 242:9 (`tick` does nothing) and 687:70 (`ticks % 4` to `/`): the copy spinner turns only while a copy runs for
+  longer than one frame, which a test cannot hold still without a clock; the Scanning screen's spinner is killed.
+- `tui` `lib.rs` 633:13 and `gui` `lib.rs` 876:13 (the `Url` endpoint hint): no backend in this build has a URL endpoint.
+- `tui` `lib.rs` 780:59 (`+` to `*` in a layout height) and `gui` `lib.rs` 600:48, 703:48 (height arithmetic): a layout size, drawn the
+  same in a test terminal of the sizes used.
+- `tui` `main.rs` 72:5, 125:8, 125:35, 125:38 and `gui` `main.rs` 74:5, 125:9, 193:8, 193:35, 193:38, 253:13 (the write, the needs
+  check, the window's `ui`, the native-options `renderer`): these run only once a terminal or window is open.
+- `gui` `lib.rs` 354:32: the guard behind the `Edit` button, which is disabled for a secret, so the guard cannot be reached through
+  the window; the disabled button is tested.
+- `gui` `lib.rs` 318:37, 608:70, 639:16, 675:9, 780:27: the quit chord's modifier test, the selected row's highlight, the detail pane,
+  the scanning screen and the edit box's focus rule need key modifiers and pixel state that the test harness here does not give.
+  Next pass.

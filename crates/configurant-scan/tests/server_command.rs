@@ -38,6 +38,10 @@ fn setup(case: &str, name: &str) -> (PathBuf, PathBuf) {
 
 /// Run a Python scan with `args` and `PATH` set to the fake's directory first; what the fake was given.
 fn started(dir: &Path, args: &[&str]) -> String {
+    started_in(dir, "python", args)
+}
+
+fn started_in(dir: &Path, lang: &str, args: &[&str]) -> String {
     let path = std::env::join_paths(std::iter::once(dir.to_path_buf()).chain(
         std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()),
     ))
@@ -46,7 +50,7 @@ fn started(dir: &Path, args: &[&str]) -> String {
         .arg(dir.join("configurant.toml"))
         .arg("--root")
         .arg(dir)
-        .args(["--lang", "python", "--wait", "5"])
+        .args(["--lang", lang, "--wait", "5"])
         .args(args)
         .env("PATH", path)
         .output()
@@ -78,4 +82,11 @@ fn given_arguments_replace_the_default_and_another_server_gets_none() {
     let (dir, server) = setup("wrapper", "my-wrapper");
     let got = started(&dir, &["--server", server.to_str().unwrap()]);
     assert_eq!(got, "started");
+}
+
+#[test]
+fn the_typescript_default_server_is_its_own_with_its_own_stdio_argument() {
+    // Mutation pass 2026-12-17: the TypeScript arm survived being deleted (it fell to rust-analyzer).
+    let (dir, _) = setup("ts-default", "typescript-language-server");
+    assert_eq!(started_in(&dir, "typescript", &[]), "started --stdio");
 }
