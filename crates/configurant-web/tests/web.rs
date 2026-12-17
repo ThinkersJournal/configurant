@@ -166,6 +166,15 @@ fn raw(web: &Web, host: &str, sid: &str) -> String {
     out
 }
 
+/// `Web::finished` waits as long as the wizard is idle-free (30 minutes by default), so a change that stops the
+/// confirm reaching the wizard would hang a test instead of failing it. Bound the wait.
+async fn finished_soon(web: Web) -> Outcome {
+    tokio::time::timeout(Duration::from_secs(20), web.finished())
+        .await
+        .expect("the wizard did not finish within 20 seconds")
+        .unwrap()
+}
+
 fn tmp() -> tempfile::TempDir {
     tempfile::tempdir().unwrap()
 }
@@ -475,7 +484,7 @@ async fn a_walk_to_the_review_and_a_confirm_writes_the_file_once_with_a_backup()
     // A second confirm writes nothing more.
     post(&web, &sid, "action=confirm").await;
     assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
-    assert_eq!(web.finished().await.unwrap(), Outcome::Written(file));
+    assert_eq!(finished_soon(web).await, Outcome::Written(file));
 }
 
 #[tokio::test]
@@ -816,7 +825,7 @@ async fn a_bool_is_a_true_false_choice_and_a_restart_value_says_so_on_the_review
     let done = post(&web, &sid, "action=confirm").await;
     assert_eq!(done.status, 200, "{}", done.body);
     assert!(file.exists());
-    assert_eq!(web.finished().await.unwrap(), Outcome::Written(file));
+    assert_eq!(finished_soon(web).await, Outcome::Written(file));
 }
 
 #[tokio::test]

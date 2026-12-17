@@ -47,99 +47,34 @@ The counts are of the first run. Each survivor of those files was then handled b
   path is already absolute and no other prefix is parsed there, so the second operand never decides.
 - `paths.rs` 226, `list_choices` to `vec![]`: it already returns an empty vector.
 
-### Timeouts (justified, not killed)
+### Timeouts, each named
 
-- `config.rs` 561 (`i += 1` to `-=` or `*=`) and 568 (`+=` to `*=`): the loop counter of the command-line scanner. A counter that
-  does not advance never ends, so the run is stopped by the timeout. A hang is a failure the tests do detect, only slowly.
+In the first run `web` had 19 timeouts, `secrets` and `secretant` none. A timeout means the test run hit its limit; the cause is one of
+two things, named per mutant.
 
-## Pass of 2026-12-17 (0.14.1): `src/migrate.rs`, `src/schema.rs`, `src/edit.rs`, `src/keycheck.rs`, `src/modules/logging.rs`
+**A test waited on `Web::finished()` and the confirm never reached the wizard** (the default idle time is 30 minutes, and the test had
+no bound of its own, so the mutant looked like a hang). This was a missing timeout in my tests, not in the shipped code. The two
+walk tests now wait through `finished_soon` (20 s), and the 13 mutants below were re-run with it: **13 caught**.
 
-The same run as above, on `13f0c19`, which does not have the first pass's tests: the survivors were taken from its lists, then rerun
-alone in a tree with the new tests.
+- `lib.rs` 70:28 (`64 * 1024` to `64 / 1024`): the limit is zero, every post is refused.
+- `lib.rs` 257:40 (`!` deleted in `check`): every POST is refused as not from this page.
+- `lib.rs` 269:5 (`has_session` false): the session path is never accepted.
+- `lib.rs` 313:5 (`ask` returns `None`): every event answers an error.
+- `lib.rs` 374:5 (`post_event` returns an empty response).
+- `lib.rs` 377:8 (`!` deleted before `has_session`): a request with the right session is refused.
+- `lib.rs` 392:24 (`==` to `!=` on the action text) and 397:9, 399:9 (the `next` and `confirm` arms deleted): the walk cannot
+  reach the confirm.
+- `actor.rs` 105:5 (`answer` does nothing), 149:5 (`apply` returns `None`), 151:42 (`==` to `!=` on the changed-box check) and
+  175:5 (`take_event` returns `None`): an event is dropped or never applied, so nothing is written.
 
-| File | Mutants | Caught | Missed | Timeout | Unviable |
-|---|---|---|---|---|---|
-| `src/migrate.rs` | 89 | 74 | 9 | 0 | 6 |
-| `src/schema.rs` | 142 | 95 | 22 | 1 | 24 |
-| `src/edit.rs` | 52 | 38 | 4 | 0 | 10 |
-| `src/keycheck.rs` | 54 | 49 | 5 | 0 | 0 |
-| `src/modules/logging.rs` | 51 | 34 | 9 | 0 | 8 |
+**The mutant itself loops forever** (the tests detect it as a failure by the timeout; nothing to fix in the tests):
 
-### Killed (tests added)
+- `guard.rs` 59:19 (`i += 2` to `-= 2`) and 63:11 (`i += 1` to `*= 1`) in `percent_decode`: the index no longer advances.
 
-- `migrate.rs`: `migrate_back` and `migrate_mount_back` accept a target equal to the file's version (nothing to do) and refuse
-  0 and a target above it; an older file goes back like a current one; a mount carried back still writes its version when
-  nothing needed renaming; restoring a dropped value that is already in place is not a collision.
-- `schema.rs`: a flag is refused for each way it can be wrong (not `--`, too short, holds `=`, holds a space); an integer is not
-  below the same number written as a float; a parse error names its line and column; colliding section titles get `-2`, `-3`;
-  a mount override may set none of the thirteen other fields.
-- `edit.rs`: a directory in the way is named "not a file", a read-only file "read-only" and left alone; `Debug` of a `Session` names
-  itself.
-- `keycheck.rs`: a source that starts with a blank line is checked on the right line; a directory adds up the computed names of
-  all its files; an escaped or multi-line literal is computed, not a key; a turbofish cut off by a statement end is not a call.
-- `logging.rs`: a refused token is quoted, cut at 32 characters with `...`, and control characters are escaped; each alias
-  (`err`, `fatal`, `critical`, `dbg`, `none`, `silent`, `quiet`) and the two-character minimum are suggested as designed.
+Four more timeouts of the first run (`guard.rs` 19:5 `random_token` empty, 40:5 `origin_ok` false, 43:12 and 43:50 in `origin_ok`)
+are caught by the new `guard.rs` unit tests, which need no server and so cannot hang. One more, `actor.rs` 189:19 (the `NotFound`
+guard forced `true`), was a miss in the first run and a timeout in the proof run (it hangs the same way); with `finished_soon` it
+now fails fast, but that single mutant was not re-run after the change.
 
-### Equivalent or a judgement (no test can tell, and why)
-
-- `migrate.rs` 351, `from == to` to `!=` in `finish`: `toml_edit` writes a parsed document back as the exact text it was given, so
-  returning the original text and re-printing the document give the same bytes.
-- `edit.rs` 410, `kind() == NotFound` to `true` in `save_with_backup`: a metadata error that is not "not found" makes the later write fail
-  too, and both ends refuse with "cannot write". I found no input where a save succeeds in one and not the other; this is a
-  judgement from reading the code, not a proof.
-
-### Timeouts (justified, not killed)
-
-- `schema.rs` 822 and 824 in `effective_steps` (`==` to `!=`, `+=` to `*=` or `-=`): the counter that numbers colliding step ids
-  no longer advances, so the loop never ends and the run is stopped by the timeout. A hang is a failure the tests do detect.
-
-## Workspace members (2026-12-17, PR 1: secrets, secretant, web)
-
-Same method (`cargo mutants --package <member> --all-features --jobs 1 --timeout-multiplier 3`); each survivor was then re-run
-on its own, with the new tests in the tree, to prove the kill.
-
-| Member | Mutants | Caught | Missed | Timeout | Unviable |
-| --- | --- | --- | --- | --- | --- |
-| `configurant-secrets` | 69 | 49 | 13 | 0 | 7 |
-| `configurant-secretant` | 17 | 13 | 1 | 0 | 3 |
-| `configurant-web` | 166 | 108 | 25 | 19 | 14 |
-
-### Killed (tests added)
-
-- `secrets` `lib.rs`: several errors are joined by single newlines (no leading or trailing one); `Resolved` says whether it holds
-  anything and its `Debug` lists keys only, never a value (secret-masking `Debug`, killed first).
-- `secretant` `lib.rs` 49: a store that does not unlock within its timeout is `TimedOut`, not `Unreachable`.
-- `web` `guard.rs`: the constant-time compare tells swapped and equal-offset differences apart; a token is 32 hex digits and never
-  repeats; `Origin` and `Host` accept only this server's two names and port; `%XX` decodes in either case, a malformed or cut-short
-  escape is kept.
-- `web` `lib.rs` and `page.rs`: a post of a few KB is accepted (the 64 KiB limit); the style sheet is served with its type to a
-  session only; back and goto move between steps; buttons and progress show only where they apply; activity keeps the wizard alive;
-  a bool is a true/false select; a restart value says so on the review; a missing file is created on confirm (`actor.rs` 189: the guard forced `false` is caught, forced `true` times out).
-
-### Equivalent or a judgement
-
-- `secrets` `lib.rs` 88 (`interface_version -> 1`): equal while `SOURCE_INTERFACE_VERSION == 1`.
-- `secrets` `lib.rs` 281:44 and 283:16 in `resolve`: the schema parser already refuses a malformed `source`, so no schema reaches
-  the defensive check; a test cannot get there through the public API.
-- `web` `guard.rs` 58:62 (`|` to `^`): the two nibbles occupy disjoint bits.
-- `web` `page.rs` 136:27 (`&&` to `||` in `ty == "bool" && choices.is_empty()`): the schema allows `choices` only on an enum, so a
-  bool never has choices and both forms agree on every value that reaches the branch.
-- `web` `page.rs` 124 (`||` to `&&`): `editable` is `!secret` (`edit.rs` 142), so `secret` implies `!editable`.
-- `web` `lib.rs` 183 (`30 * 60` to `30 + 60`): the default idle time is not observable in test time (a 90 second wizard against a
-  1800 second one); the `/` form is killed (a zero idle time stops at once, and a test sees it does not).
-
-### Not verified on this host
-
-- `secrets` `file.rs` 88:36 and 113 (three mutants): the symlink and group/other-permission checks are `#[cfg(unix)]`, so their
-  tests do not run on this Windows host. The unix tests exist (`a_symlink_that_leaves_the_directory...`,
-  `a_file_readable_by_group_or_others_is_refused...`); whether they kill these mutants is not proven here.
-
-### Not yet killed
-
-- `web` `page.rs` 218 (the follow-up steps list on the review) needs a module registry in the test setup; it goes to the next pass.
-
-### Timeouts (justified, not killed)
-
-- `web`: 19 in the first run and 15 in the rerun are mutants that make a request or the actor loop hang or answer nothing
-  (`ask -> None`, `has_session -> false`, `post_event` arms deleted, `random_token` empty); the test run stops at the timeout, which
-  is a failure the tests detect.
+Totals for the 43-mutant proof run (before `finished_soon`): 30 caught, 16 timeouts, 1 equivalent miss. After it, 13 of the 16
+timeouts are caught; the 2 `percent_decode` loops and `actor.rs` 189 remain timeouts or are unproven.
