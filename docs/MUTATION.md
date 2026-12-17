@@ -121,6 +121,20 @@ re-run timeouts, over every re-run output, and each is named below.
 - `scan` `main.rs` 77:23 (`||` to `&&` in `on_path`): the only difference is that a bare command found on `PATH` is returned as a
   full path, which starts the same program.
 
+### The 14 re-run timeouts, each named
+
+Kept as their own word: these are `timeout`, not `caught`. None is a slow test. In each, the mutant lets the binary get past the
+refusal the test expects, so it goes on to the interactive loop (the terminal's key loop in `tui`, the window's event loop in `gui`)
+and the test's `Command::output()` waits for a child that never exits. That is read from `main.rs`, not traced under a debugger.
+
+- `tui` `main.rs` 82:5 (`endpoint_answers` returns `Ok(...)` in five forms) and `gui` `main.rs` 84:5 (the same five): a wrong
+  `--endpoint` is accepted, the run goes on to the loop.
+- `tui` `main.rs` 112:19 (`NotFound` guard forced `true`) and 112:28 (`==` to `!=`), `gui` `main.rs` 181:19 and 181:28: the refusal of an unreadable
+  config file is skipped (a directory as the config file, or a missing file refused), so the run goes on to the loop.
+
+The earlier timeouts, by contrast, are infinite loops in the mutant: `web` `guard.rs` 59:19 and 63:11, `scan` `rust.rs` 157:16
+(next section). `scan` `lsp.rs` 124:32 is a wait that no longer ends at its deadline.
+
 ### Timeouts (justified, not killed)
 
 - `scan` `rust.rs` 157:16 (`+=` to `*=` in `skip_ws`): the cursor stays at zero, the loop never ends, and the run is stopped by the
