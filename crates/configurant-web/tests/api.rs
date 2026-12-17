@@ -13,6 +13,15 @@ use configurant_web::{Outcome, Setup, Web};
 use httpant::Client;
 use httpant::http::Method;
 
+/// `Web::finished` waits as long as the wizard is idle-free (30 minutes by default), so a change that stops the
+/// confirm reaching the wizard would hang a test instead of failing it. Bound the wait.
+async fn finished_soon(web: Web) -> Outcome {
+    tokio::time::timeout(Duration::from_secs(20), web.finished())
+        .await
+        .expect("the wizard did not finish within 20 seconds")
+        .unwrap()
+}
+
 const CANARY: &str = "canary-s3cr3t-value";
 
 const SCHEMA: &str = r#"
@@ -215,7 +224,7 @@ async fn the_json_walk_writes_the_same_file_as_the_form_walk() {
     ] {
         form(&web, &sid, body).await;
     }
-    assert!(matches!(web.finished().await.unwrap(), Outcome::Written(_)));
+    assert!(matches!(finished_soon(web).await, Outcome::Written(_)));
 
     let web = start(&json_file).await;
     let sid = log_in(&web).await;
@@ -240,7 +249,7 @@ async fn the_json_walk_writes_the_same_file_as_the_form_walk() {
     let done = event(&web, &sid, r#"{"event":"confirm"}"#).await;
     assert_eq!(done.status, 200);
     assert!(done.json()["finished"]["written"].is_string());
-    assert!(matches!(web.finished().await.unwrap(), Outcome::Written(_)));
+    assert!(matches!(finished_soon(web).await, Outcome::Written(_)));
     let (a, b) = (
         std::fs::read_to_string(&form_file).unwrap(),
         std::fs::read_to_string(&json_file).unwrap(),
@@ -395,7 +404,7 @@ async fn a_json_event_after_the_end_is_refused() {
         .as_str()
         .is_some_and(|e| e.contains("finished"));
     assert!(said);
-    assert!(matches!(web.finished().await.unwrap(), Outcome::Written(_)));
+    assert!(matches!(finished_soon(web).await, Outcome::Written(_)));
 }
 
 /// What a hand-written request got back. Only the parts that are safe to print are exposed: the status code

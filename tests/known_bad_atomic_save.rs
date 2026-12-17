@@ -13,6 +13,17 @@ fn names(dir: &std::path::Path) -> Vec<String> {
     n
 }
 
+/// Undo a read-only mark, only so the temporary directory can be removed. The one `allow` of this file.
+fn make_writable(file: &std::path::Path) {
+    let mut p = fs::metadata(file).unwrap().permissions();
+    #[allow(
+        clippy::permissions_set_readonly_false,
+        reason = "only so the temporary directory can be removed"
+    )]
+    p.set_readonly(false);
+    fs::set_permissions(file, p).unwrap();
+}
+
 /// A second name for the old file keeps the old bytes only if the save replaced the file instead of
 /// truncating and rewriting it.
 #[test]
@@ -79,15 +90,10 @@ fn a_read_only_file_is_refused_and_left_alone() {
     fs::write(&file, "a = 1\n").unwrap();
     let mut p = fs::metadata(&file).unwrap().permissions();
     p.set_readonly(true);
-    fs::set_permissions(&file, p.clone()).unwrap();
+    fs::set_permissions(&file, p).unwrap();
     let saved = save_with_backup(&file, "a = 1\n", "a = 2\n");
     let text = fs::read_to_string(&file).unwrap();
-    #[allow(
-        clippy::permissions_set_readonly_false,
-        reason = "only so the temporary directory can be removed"
-    )]
-    p.set_readonly(false);
-    fs::set_permissions(&file, p).unwrap();
+    make_writable(&file);
     assert!(saved.is_err());
     assert_eq!(text, "a = 1\n");
 }
@@ -110,14 +116,9 @@ fn a_read_only_file_is_named_read_only_and_left_alone() {
     fs::write(&file, "a = 1\n").unwrap();
     let mut p = fs::metadata(&file).unwrap().permissions();
     p.set_readonly(true);
-    fs::set_permissions(&file, p.clone()).unwrap();
-    let saved = save_with_backup(&file, "a = 1\n", "a = 2\n");
-    #[allow(
-        clippy::permissions_set_readonly_false,
-        reason = "only so the temporary directory can be removed"
-    )]
-    p.set_readonly(false);
     fs::set_permissions(&file, p).unwrap();
+    let saved = save_with_backup(&file, "a = 1\n", "a = 2\n");
+    make_writable(&file);
     let e = saved.unwrap_err();
     assert!(e.contains("is read-only"), "the refusal names the cause");
     assert_eq!(fs::read_to_string(&file).unwrap(), "a = 1\n");

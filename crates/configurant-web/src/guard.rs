@@ -164,3 +164,75 @@ mod tests {
         assert!(!ct_eq("abc", "ab"));
     }
 }
+
+#[cfg(test)]
+mod mutation_pass {
+    use super::*;
+
+    fn headers(name: &str, value: &str) -> HeaderMap {
+        let mut h = HeaderMap::new();
+        h.insert(
+            HeaderName::from_bytes(name.as_bytes()).unwrap(),
+            HeaderValue::from_str(value).unwrap(),
+        );
+        h
+    }
+
+    // Mutation pass 2026-12-17: `ct_eq` survived `|` as `^`, which lets two equal differences cancel.
+    #[test]
+    fn two_differences_that_would_cancel_still_differ() {
+        assert!(ct_eq("ab", "ab"));
+        assert!(!ct_eq("ab", "ba"));
+        assert!(!ct_eq("ab", "ac"));
+        assert!(!ct_eq("ab", "abc"));
+    }
+
+    #[test]
+    fn a_token_is_32_hex_digits_and_never_the_same_twice() {
+        let (a, b) = (random_token().unwrap(), random_token().unwrap());
+        assert_eq!(a.len(), 32);
+        assert!(a.bytes().all(|c| c.is_ascii_hexdigit()));
+        assert_ne!(a, b);
+    }
+
+    #[test]
+    fn only_this_servers_own_origin_is_accepted() {
+        for ok in ["http://127.0.0.1:7878", "http://localhost:7878"] {
+            assert!(origin_ok(&headers("origin", ok), 7878), "{ok}");
+        }
+        for bad in [
+            "http://127.0.0.1:7879",
+            "http://example.test:7878",
+            "https://127.0.0.1:7878",
+            "http://localhost:1",
+        ] {
+            assert!(!origin_ok(&headers("origin", bad), 7878), "{bad}");
+        }
+        assert!(!origin_ok(&HeaderMap::new(), 7878), "no Origin is refused");
+    }
+
+    #[test]
+    fn only_this_servers_own_host_is_accepted() {
+        for ok in ["127.0.0.1:7878", "localhost:7878"] {
+            assert!(host_ok(&headers("host", ok), 7878), "{ok}");
+        }
+        assert!(!host_ok(&headers("host", "evil.test:7878"), 7878));
+        assert!(!host_ok(&headers("host", "127.0.0.1:1"), 7878));
+        assert!(!host_ok(&HeaderMap::new(), 7878));
+    }
+
+    #[test]
+    fn escapes_decode_in_either_case_and_a_malformed_one_is_kept() {
+        assert_eq!(percent_decode("a+b"), "a b");
+        assert_eq!(percent_decode("%41%42"), "AB");
+        assert_eq!(percent_decode("%6a%6b%6c%6d%6e%6f"), "jklmno");
+        assert_eq!(percent_decode("%4A%4F"), "JO");
+        assert_eq!(percent_decode("%7e%2F"), "~/");
+        // Malformed or cut short: kept as written, never a panic.
+        assert_eq!(percent_decode("%"), "%");
+        assert_eq!(percent_decode("%4"), "%4");
+        assert_eq!(percent_decode("ab%4"), "ab%4");
+        assert_eq!(percent_decode("%zz"), "%zz");
+        assert_eq!(percent_decode("%41"), "A");
+    }
+}
