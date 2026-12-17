@@ -133,6 +133,40 @@ fn the_loader_names_an_outdated_or_newer_mount_and_never_ignores_it() {
 }
 
 #[test]
+fn a_mount_config_version_out_of_range_is_a_wrong_type_not_a_newer_mount() {
+    // Mutation pass 2026-12-16: the "newer" arm's guard survived being replaced by `true` and `&&` by `||`.
+    let s = schema();
+    for text in [
+        "[webhost]\nconfig_version = 0\n",
+        "[webhost]\nconfig_version = -1\n",
+        "[webhost]\nconfig_version = 4294967296\n",
+    ] {
+        let e = Loader::new(&s)
+            .file("app.toml", text)
+            .build()
+            .expect_err("out of range");
+        assert!(
+            e.0.iter().any(
+                |x| matches!(x, ConfigError::WrongType { key, .. } if key == "webhost.config_version")
+            ),
+            "an out-of-range mount config_version must be a wrong type"
+        );
+    }
+    let e = Loader::new(&s)
+        .file("app.toml", "[webhost]\nconfig_version = 4294967295\n")
+        .build()
+        .expect_err("newer");
+    assert!(e.0.iter().any(|x| matches!(
+        x,
+        ConfigError::MountFileNewer {
+            found: u32::MAX,
+            current: 2,
+            ..
+        }
+    )));
+}
+
+#[test]
 fn a_current_mount_marker_is_not_an_unknown_key() {
     let s = schema();
     let ok = "[webhost]\nconfig_version = 2\n";

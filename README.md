@@ -73,7 +73,7 @@ port = 9000
 ```
 
 A complete program, with each error explained, is in the [user guide](https://github.com/ThinkersJournal/configurant/blob/main/docs/GUIDE.md).
-(`read_to_string(..).ok()` above ignores an unreadable file; the guide's program reports it.)
+(The `if let Ok(..)` above ignores an unreadable file; the guide's program reports it.)
 
 ## Propose a schema from existing code
 
@@ -102,10 +102,12 @@ never printed, never read from a file or a flag; they come from the environment,
 
 The commands below need the binary: `cargo install configurant`. The `examples/` files they name ship in the crate and the [repository](https://github.com/ThinkersJournal/configurant), but `cargo install` leaves no copy to point at: clone the repository or use your own schema. `configurant-tui`, `configurant-gui` and `configurant-scan` are separate installs. ConfigurAnt needs Rust 1.95 or newer (edition 2024).
 
+In every command the schema file comes first; a config file or a key follows, then flags. After `--` come your program's own arguments.
+
 ```
 configurant check   examples/configurant.toml
 configurant describe examples/configurant.toml
-configurant migrate examples/configurant.toml app.toml --from 1   # prints; --from is the version of a file with no `config_version` line; --write saves app.toml.bak first
+configurant migrate examples/configurant.toml app.toml --from 1   # schema first, then the config file; prints it (unchanged when the schema has no `[[migration]]` steps); --from is the version of a file with no `config_version` line; --write saves app.toml.bak first
 configurant json-schema examples/configurant.toml > configurant.schema.json   # for editors (taplo, Even Better TOML); secrets left out
 configurant project examples/configurant.toml --format wrangler   # a host's settings block (`--format env`, `wrangler` or `compose`); secrets named, never printed; reads schema defaults and `--file app.toml`, plus the process environment with `--from-env`
 DEMO_PORT=9000 configurant explain examples/configurant.toml server.port -- --port 9100   # reads this process's environment; `--file app.toml` layers a file
