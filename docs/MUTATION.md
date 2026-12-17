@@ -79,6 +79,15 @@ now fails fast, but that single mutant was not re-run after the change.
 Totals for the 43-mutant proof run (before `finished_soon`): 30 caught, 16 timeouts, 1 equivalent miss. After it, 13 of the 16
 timeouts are caught; the 2 `percent_decode` loops and `actor.rs` 189 remain timeouts or are unproven.
 
+## How the runs were made (jobs and target directory)
+
+Every recorded `cargo mutants` run, in all the sections of this file, used `--jobs 1` (31 invocations checked against the session
+record on 2026-12-17; none used a higher value, and none ran without the flag). Each run or chain used its own `CARGO_TARGET_DIR`
+(`configurant-mut2-target` for the member chain, `configurant-kill-target`, `configurant-kill4*-target` for the re-runs), so no two
+mutant runs shared a target directory at the same time. A later `cargo test` of mine sometimes reused a directory after a run had
+ended; none ran beside a mutant run of the same member, as far as the log order shows. Until it is proven safe to do otherwise, use
+`--jobs 1`, or a target directory of its own per job.
+
 ## Workspace members, PR 2 (2026-12-17: tui, gui, scan)
 
 Same method as above (`cargo mutants --package <member> --all-features --jobs 1 --timeout-multiplier 3`), then each survivor
