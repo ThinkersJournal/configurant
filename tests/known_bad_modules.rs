@@ -684,3 +684,20 @@ fn p5_an_edit_collision_with_a_secret_key_leaks_nothing() {
     );
     assert!(!text.contains("7879"), "{text}");
 }
+
+#[test]
+fn a_host_name_of_exactly_253_characters_loads_and_254_is_refused() {
+    // Mutation pass 2026-12-16: `host.len() > MAX_NAME` became `>=` and nothing noticed.
+    use configurant::{Module, Value};
+    let name = |last: usize| {
+        let label = |n: usize| "a".repeat(n);
+        format!("{}.{}.{}.{}", label(63), label(63), label(63), label(last))
+    };
+    let p = Ports::new();
+    let ok = name(61);
+    assert_eq!(ok.len(), 253);
+    assert!(p.validate(&Value::String(format!("{ok}:8080"))).is_ok());
+    let long = name(62);
+    assert_eq!(long.len(), 254);
+    assert!(p.validate(&Value::String(format!("{long}:8080"))).is_err());
+}

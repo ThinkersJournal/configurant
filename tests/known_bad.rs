@@ -684,6 +684,64 @@ fn the_loader_refuses_a_file_at_another_config_version_by_name() {
 }
 
 #[test]
+fn choices_and_ranges_belong_to_enums_and_numbers_only() {
+    // Mutation pass 2026-12-16: the `choices` guard and the `min || max` test in `check_def` survived.
+    let text =
+        |extra: &str| format!("[[value]]\nkey='a.b'\ntype='string'\ndescription='d'\n{extra}\n");
+    assert!(matches!(
+        schema_err(&text("choices=['x']")),
+        SchemaError::ChoicesOnNonEnum(_)
+    ));
+    // Either bound alone is enough to refuse a range on text.
+    for bound in ["min=1", "max=9"] {
+        assert!(
+            matches!(schema_err(&text(bound)), SchemaError::RangeOnNonNumeric(_)),
+            "{bound}"
+        );
+    }
+}
+
+#[test]
+fn a_config_version_out_of_range_is_a_wrong_type_not_a_newer_file() {
+    // Mutation pass 2026-12-16: the "newer" arm's guard survived being replaced by `true` and `&&` by `||`.
+    let s = mig();
+    let load = |text: &str| Loader::new(&s).file("a.toml", text).build();
+    for text in [
+        "config_version = 0\n",
+        "config_version = -1\n",
+        "config_version = 4294967296\n",
+    ] {
+        let e = errors_of(load(text));
+        assert!(
+            matches!(&e[0], ConfigError::WrongType { key, .. } if key == "config_version"),
+            "an out-of-range config_version must be a wrong type"
+        );
+    }
+    // The largest value a u32 holds is still a newer file, named with its own number.
+    let e = errors_of(load("config_version = 4294967295\n"));
+    assert!(matches!(
+        &e[0],
+        ConfigError::FileNewer {
+            found: u32::MAX,
+            current: 3,
+            ..
+        }
+    ));
+}
+
+#[test]
+fn an_empty_table_for_an_unknown_key_is_still_an_unknown_key() {
+    // Mutation pass 2026-12-16: the `!t.is_empty()` guard in `flatten` survived being replaced by `true`,
+    // which would let `[bogus]` with nothing in it pass in silence.
+    let s = mig();
+    let e = errors_of(Loader::new(&s).file("a.toml", "[bogus]\n").build());
+    assert!(
+        matches!(&e[0], ConfigError::UnknownKey { key, .. } if key == "bogus"),
+        "an empty unknown table must be named"
+    );
+}
+
+#[test]
 fn version_edges_are_named_errors() {
     let s = mig();
     assert!(matches!(
