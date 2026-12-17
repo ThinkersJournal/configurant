@@ -195,6 +195,6 @@ fn a_step_id_may_hold_a_dash_and_an_underscore() {
         let text = schema(&format!(
             "[[step]]\nid = \"{id}\"\ntitle = \"A\"\nkeys = [\"mode\"]\n"
         ));
-        Schema::parse(&text).unwrap_or_else(|e| panic!("{id}: {e:?}"));
+        assert!(Schema::parse(&text).is_ok(), "step id {id} was refused");
     }
 }
