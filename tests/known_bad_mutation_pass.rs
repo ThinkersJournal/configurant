@@ -118,6 +118,12 @@ fn a_bool_flag_stands_alone_and_does_not_take_the_next_argument() {
         .expect("loads");
     assert!(c.get::<bool>("log.verbose").unwrap());
     assert_eq!(c.get::<i64>("server.port").unwrap(), 9);
+    // The `=` form carries the value.
+    let c = Loader::new(&s)
+        .cli(args(&["--verbose=false"]))
+        .build()
+        .expect("loads");
+    assert!(!c.get::<bool>("log.verbose").unwrap());
 }
 
 #[test]
@@ -179,7 +185,10 @@ fn a_parse_error_names_its_line_and_column() {
     let e =
         Schema::parse("[project]\nname = 'x'\nversion = 'a'\nbogus line\n").expect_err("not TOML");
     let shown = e.to_string();
-    assert!(shown.contains("(line 4, column 7)"), "{shown}");
+    assert!(
+        shown.contains("(line 4, column 7)"),
+        "the error names its line and column"
+    );
 }
 
 #[test]

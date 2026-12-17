@@ -72,6 +72,8 @@ The configuration file `app.toml` nests by the dots in the key:
 port = 9000
 ```
 
+A bool flag stands alone (`--verbose`) or takes `=` (`--verbose=false`); `--verbose false` is an unexpected argument.
+
 A complete program, with each error explained, is in the [user guide](https://github.com/ThinkersJournal/configurant/blob/main/docs/GUIDE.md).
 (The `if let Ok(..)` above ignores an unreadable file; the guide's program reports it.)
 
@@ -118,7 +120,7 @@ DEMO_PORT=9000 configurant explain examples/configurant.toml server.port -- --po
 let settings: Settings = config.deserialize()?; // Settings: your own #[derive(Deserialize)] struct
 ```
 
-Key check (`configurant keys examples/configurant.toml src`, or `configurant::keycheck` from a `build.rs`): finds
+Key check (`configurant keys examples/configurant.toml src`: the schema, then the source directory; or `configurant::keycheck` from a `build.rs`): finds
 Rust code that asks for a key the schema does not define. Known limits: it matches source text, so it sees only
 `.get::<T>("k")`, `.value("k")`, `.rows("k")` and `.explain("k")` with a plain string literal; a key read through a
 helper function (`fn setting(c: &Config, k: &str) { c.get::<u16>(k) }`, called as `setting(c, "server.prot")`) is
