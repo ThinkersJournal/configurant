@@ -97,3 +97,15 @@ A new Sonnet subagent with only the README at origin/main ba37abc; same harness 
 - **Left as is:** modules, `[[table]]`/`[[map]]`, the plan and transfer, and the GUI/TUI are reference material the README
   names and the guide and `docs/` explain; a README-only reader cannot follow them. Repeat against the registry after the
   PM publishes 0.14.
+
+## Fifth trial, 2026-12-17 (README at 0.14.1, crates.io 0.14.1)
+
+- **Who:** a new Sonnet subagent given only `README.md` of 0.14.1; it used `cargo add configurant@0.14.1` and
+  `cargo install configurant@0.14.1`. Same harness limit as above.
+- **Result:** the quickstart, the "In your own project" program (layering default < file < env < CLI), the secret never
+  printed (`explain`, `Debug`, errors, the file, a flag) and `check`, `describe`, `migrate`, `json-schema`, `project`
+  (env, wrangler, compose), `explain` and `keys` all worked as written.
+- **Fixed in the README:** how a bool flag is written (`--verbose` alone, or `--verbose=false`; `--verbose true` is an
+  unexpected argument); that `keys` takes the schema and then the source directory.
+- **Left as is:** the error output is Rust's `Debug` form and each variant is explained in the guide; `--to` of `migrate` is in
+  `--help`; modules, the plan and transfer, and the GUI and TUI are reference material the README names.

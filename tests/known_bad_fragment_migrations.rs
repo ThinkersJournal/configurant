@@ -3,7 +3,7 @@
 //! ships `[[migration]]` steps in its fragment and a `config_version` of its own, kept in the application's
 //! file under the mount name, so an existing file still loads.
 
-use configurant::{ConfigError, Loader, Mount, Schema, SchemaError};
+use configurant::{ConfigError, Loader, MigrateError, Mount, Schema, SchemaError};
 
 const FRAGMENT_V2: &str = r#"
 [fragment]
@@ -164,6 +164,31 @@ fn a_mount_config_version_out_of_range_is_a_wrong_type_not_a_newer_mount() {
             ..
         }
     )));
+}
+
+#[test]
+fn carrying_a_mount_back_has_exact_bounds_and_still_writes_the_version() {
+    // Mutation pass 2026-12-16: the bounds and the "nothing changed" test of `migrate_mount_back` survived.
+    let s = schema();
+    let at2 = "[webhost]\nconfig_version = 2\n\n[webhost.listen]\nport = 7000\n";
+    // Target 0 and a target above the file are refused, by name.
+    for to in [0, 3] {
+        assert!(
+            matches!(
+                s.migrate_mount_back(at2, "webhost", to),
+                Err(MigrateError::BadMountTarget { target, .. }) if target == to
+            ),
+            "target {to}"
+        );
+    }
+    // The version it already is: text untouched.
+    let m = s.migrate_mount_back(at2, "webhost", 2).expect("same");
+    assert_eq!(m.text, at2);
+    // Nothing to rename back, but the version still goes down: a file at 2 asked for 1 says 1 afterwards.
+    let bare = "[webhost]\nconfig_version = 2\n";
+    let m = s.migrate_mount_back(bare, "webhost", 1).expect("back");
+    let t: toml::Table = m.text.parse().unwrap();
+    assert_eq!(t["webhost"]["config_version"].as_integer(), Some(1));
 }
 
 #[test]

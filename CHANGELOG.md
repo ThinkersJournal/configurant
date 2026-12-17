@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.2 — Tests: the second mutation pass (`migrate`, `schema`, `edit`, `keycheck`, `logging`)
+
+`cargo-mutants` run over `migrate.rs`, `schema.rs`, `edit.rs`, `keycheck.rs` and `modules/logging.rs`: every real survivor now has a test (carrying a file or a mount back to its own version and refusing target 0 and above the file, restoring a value already in place, each way a flag can be wrong, an int against an equal float bound, the line and column of a parse error, numbered step ids, every field a mount override may not set, a directory or read-only file named by `save_with_backup`, a blank first line and computed names in the key check, the quoting and cut of a refused log token and its suggestions). The equivalent mutants and the timeouts are justified in `docs/MUTATION.md`; each new test was shown to kill its mutant by rerunning only those mutants. No library code changed.
+
+README: how a bool flag is written and that `keys` takes the schema and then the source directory (a fifth fresh-eyes trial, against crates.io 0.14.1, is recorded in `docs/FRESH-EYES-TRIAL.md`).
+
 ## 0.14.1 — Tests: the first mutation pass; CodeRipper 0.52.4 pin; README fixes; capant 0.1.27
 
 `cargo-mutants` run over `typo.rs`, `config.rs`, `ports.rs`, `paths.rs` and part of `schema/check.rs`: every real survivor now has a test (a `config_version` out of range, an empty unknown table, a bool flag on the command line, typed access to float, bool and path, `Debug` of a config with a secret, a 253-character host name, which way a path is not absolute, `within` on Unix and Windows, step ids with `-` and `_`, choices and ranges on the wrong type); the equivalent mutants and the timeouts are justified in `docs/MUTATION.md`. Each new test was shown to kill its mutant by rerunning only those mutants.

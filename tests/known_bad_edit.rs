@@ -257,3 +257,13 @@ fn save_with_backup_keeps_the_old_text_and_refuses_when_the_backup_exists() {
         "a = 1\n"
     );
 }
+
+#[test]
+fn a_session_has_a_debug_form_that_names_itself() {
+    // Mutation pass 2026-12-16: `Debug for Session` survived being an empty output.
+    let (s, m) = (schema(), modules());
+    let c = config(&s, &m);
+    let session = Session::new(&c, Some(&m));
+    let shown = format!("{session:?}");
+    assert!(shown.contains("Session") && shown.contains("staged"));
+}

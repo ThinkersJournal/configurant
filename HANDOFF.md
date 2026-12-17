@@ -1,11 +1,10 @@
 # configurant HANDOFF (rewritten 2026-12-16)
 
-## NEXT (pm-ants TASKs 12-16: split-the-PR, status-now; do NOT soft-stop)
-1. PR A = draft PR 149, branch lane/mutation-kill head 898d691 (worktree `../configurant-wt-kill`), PUSHED 12-17 00:50Z. Proof done: 27 survivors rerun, 24 caught, 3 equivalent (docs/MUTATION.md). SPDX+fmt pass. TODO: full workspace test (pra-ws.log) -> `gh pr ready 149` -> READY to pm-assist cc pm-ants (checks, files) -> read the portfolio job log line `installed: coderipper` (repin to v0.52.4 2cd65692; its workflow sets 0.52.3: say what the log PRINTS) and the sweep whole. On merge: remove worktree+branch, ff primary (save HANDOFF aside).
-2. PR B (next window): the long run `configurant-cr052/mut-all-exits.txt` (worktree `../configurant-wt-mutants`, --all-features, started 12-16 ~18:30Z; done config/ports/paths, check partial; to run migrate, schema, edit, keycheck, logging). Read survivors BY NAME. Remove that worktree after.
-3. README 0.14.x trial DONE 12-16 (3 README fixes + `docs/FRESH-EYES-TRIAL.md` Fourth trial, both uncommitted in ../configurant-wt-kill, ride in PR A). Repeat against the registry after the PM publishes 0.14.
-WAIT: long mutation run | check: cat C:/Users/cires/AppData/Local/Temp/claude/s/173949677618/scratchpad/configurant-cr052/mut-all-exits.txt | wake: 2026-12-17T03:00:00Z
-WAIT: PR A full workspace test (configurant-cr052/pra-ws.log ends `exit=`), then mark PR 149 ready, READY to pm-assist cc pm-ants, read portfolio job line `installed: coderipper` (expect 0.52.3) + sweep whole | check: tail -2 C:/Users/cires/AppData/Local/Temp/claude/s/173949677618/scratchpad/configurant-cr052/pra-ws.log | wake: 2026-12-17T03:00:00Z
+## NEXT (pm-ants audit-rows; do NOT soft-stop)
+main = 57aa00f (0.14.1). The long mutation run is DONE (all 9 files); worktree `../configurant-wt-mutants` removed. pm-assist gates #150 (another lane).
+1. PR B (worktree `../configurant-wt-kill2`, branch lane/mutation-kill-2, UNCOMMITTED; docs/MUTATION.md pass-2 section and `changelog.d/mutation-1.md` written): kill tests for migrate, schema, edit, keycheck, logging. Proof: migrate+schema 31 survivors: 30 caught, 1 timeout (schema.rs 824, justified); edit/keycheck/logging 17 survivors via kill-re-c.txt: `configurant-cr052/kill-mut-c.log` (ends `exit=`; missed.txt must be empty). Equivalent: migrate.rs 351, edit.rs 410:19 (judgement, said so). TODO after kill-mut-c: tests all pass, fmt, spdx gate, full workspace test (`cargo test --workspace --all-features --no-fail-fast` via build-slot; `npm ci --ignore-scripts` in crates/configurant-scan/tests/node), commit (Co-Authored-By + Claude-Session trailers), push, PR (body ends `— lane: configurant` + attribution), READY to pm-assist cc pm-ants. Never format an error into an assert/panic message (CodeQL).
+2. Repeat the README fresh-eyes trial against the registry after the PM publishes 0.14.
+WAIT: PR B proof run (edit/keycheck/logging) | check: tail -2 C:/Users/cires/AppData/Local/Temp/claude/s/173949677618/scratchpad/configurant-cr052/kill-mut-c.log | wake: 2026-12-17T07:00:00Z
 
 ## Who and how
 Lane `configurant` (cwd `C:\Projects\configurant`, repo `ThinkersJournal/configurant`). Read `C:\Projects\CLAUDE.md` and `CLAUDE.md`. Sonnet only.
