@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use configurant::{Config, ConfigError, Errors, Loader, Schema};
+use configurant::{Config, ConfigError, Errors, Loader, Mount, Schema, SchemaError};
 
 const SECRET: &str = "hunter2-very-secret";
 
@@ -138,4 +138,103 @@ fn a_flag_with_no_value_is_named_not_swallowed() {
         .build()
         .expect("loads");
     assert_eq!(c.get::<i64>("server.port").unwrap(), 7);
+}
+
+// ---- pass B: schema.rs ------------------------------------------------------------------------
+
+fn value_schema(extra: &str) -> String {
+    format!("[project]\nname='x'\nversion='1'\nsummary=''\nschema_version=1\n{extra}")
+}
+
+#[test]
+fn a_flag_is_refused_for_each_one_way_it_can_be_wrong() {
+    // Mutation pass 2026-12-16: each `||` in the flag test survived being an `&&`; a flag that breaks
+    // exactly one rule must still be refused.
+    for flag in ["-abc", "--", "--a=b", "--a b"] {
+        let text = value_schema(&format!(
+            "[[value]]\nkey='a.b'\ntype='int'\ndescription='d'\nflag='{flag}'\n"
+        ));
+        assert!(
+            matches!(Schema::parse(&text), Err(SchemaError::BadFlag(_))),
+            "flag {flag}"
+        );
+    }
+    let ok = value_schema("[[value]]\nkey='a.b'\ntype='int'\ndescription='d'\nflag='--abc'\n");
+    assert!(Schema::parse(&ok).is_ok());
+}
+
+#[test]
+fn an_integer_is_not_below_the_same_number_written_as_a_float() {
+    // Mutation pass 2026-12-16: `x > floor` in `cmp_int_float` survived being `true` and `>=`.
+    let text = value_schema(
+        "[[value]]\nkey='a.b'\ntype='int'\ndescription='d'\nmin=5.0\nmax=5.0\ndefault=5\n",
+    );
+    let s = Schema::parse(&text).expect("an int may be bounded by a float");
+    assert!(Loader::new(&s).build().is_ok(), "5 is within 5.0 to 5.0");
+}
+
+#[test]
+fn a_parse_error_names_its_line_and_column() {
+    // Mutation pass 2026-12-16: the line and column arithmetic in `without_source` survived.
+    let e =
+        Schema::parse("[project]\nname = 'x'\nversion = 'a'\nbogus line\n").expect_err("not TOML");
+    let shown = e.to_string();
+    assert!(shown.contains("(line 4, column 7)"), "{shown}");
+}
+
+#[test]
+fn colliding_section_titles_get_numbered_step_ids() {
+    // Mutation pass 2026-12-16: the numbering in `effective_steps` survived (`+=` as `-=` and `*=`).
+    let text = value_schema(
+        "[[value]]\nkey='a.one'\ntype='int'\ndescription='d'\nsection='Hello, World!'\n\
+         [[value]]\nkey='b.two'\ntype='int'\ndescription='d'\nsection='hello world'\n\
+         [[value]]\nkey='c.three'\ntype='int'\ndescription='d'\nsection='  hello--world  '\n",
+    );
+    let s = Schema::parse(&text).expect("parses");
+    let steps = s.effective_steps();
+    let ids: Vec<&str> = steps.iter().map(|x| x.id.as_str()).collect();
+    assert_eq!(ids, ["hello-world", "hello-world-2", "hello-world-3"]);
+}
+
+const FRAGMENT: &str = r#"
+[fragment]
+name = "webhost"
+version = "1.0.0"
+summary = "web host options"
+schema_version = 1
+
+[[value]]
+key = "port"
+type = "int"
+default = 8080
+description = "listen port"
+"#;
+
+#[test]
+fn a_mount_override_may_set_no_other_field() {
+    // Mutation pass 2026-12-16: seven of the `||` between the refused fields survived being `&&`.
+    for extra in [
+        "min = 1",
+        "max = 9",
+        "choices = ['a']",
+        "secret = true",
+        "env = 'OTHER'",
+        "source = 'vault'",
+        "flag = '--other'",
+        "restart = true",
+        "provider = 'ports'",
+        "privileged = 'x'",
+        "required = true",
+        "section = 'S'",
+        "advanced = true",
+    ] {
+        let app = value_schema(&format!(
+            "[[value]]\nkey='webhost.port'\ntype='int'\ndescription='x'\n{extra}\n"
+        ));
+        let r = Schema::parse_with(&app, &[Mount::new("webhost", FRAGMENT)]);
+        assert!(
+            matches!(r, Err(SchemaError::MountOverride { .. })),
+            "{extra}"
+        );
+    }
 }

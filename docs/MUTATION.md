@@ -19,12 +19,10 @@ About 25 to 60 seconds per mutant. The first sweep of 2026-12-16 ran on 0.14.0 (
 | `src/config.rs` | 133 | 93 | 15 | 3 | 22 |
 | `src/modules/ports.rs` | 72 | 70 | 1 | 0 | 1 |
 | `src/modules/paths.rs` | 91 | 78 | 10 | 0 | 3 |
-| `src/schema/check.rs` | 60 | partial at the time of writing (33 caught, 3 missed of 38) | | | |
+| `src/schema/check.rs` | 60 | 55 | 3 | 0 | 2 |
 
-The counts are of the first run. Each survivor of those four files was then handled below and the survivors rerun alone
-(27 mutants: 24 caught, 3 missed, all equivalent). `check.rs` was still running; its three survivors so far are covered. The
-rest of `check.rs` and the files not yet run (`migrate.rs`, `schema.rs`, `edit.rs`, `keycheck.rs`, `modules/logging.rs`)
-belong to the next pass.
+The counts are of the first run. Each survivor of those files was then handled below and the survivors rerun alone
+(27 mutants: 24 caught, 3 missed, all equivalent).
 
 ### Killed (tests added)
 
@@ -53,3 +51,44 @@ belong to the next pass.
 
 - `config.rs` 561 (`i += 1` to `-=` or `*=`) and 568 (`+=` to `*=`): the loop counter of the command-line scanner. A counter that
   does not advance never ends, so the run is stopped by the timeout. A hang is a failure the tests do detect, only slowly.
+
+## Pass of 2026-12-17 (0.14.1): `src/migrate.rs`, `src/schema.rs`, `src/edit.rs`, `src/keycheck.rs`, `src/modules/logging.rs`
+
+The same run as above, on `13f0c19`, which does not have the first pass's tests: the survivors were taken from its lists, then rerun
+alone in a tree with the new tests.
+
+| File | Mutants | Caught | Missed | Timeout | Unviable |
+|---|---|---|---|---|---|
+| `src/migrate.rs` | 89 | 74 | 9 | 0 | 6 |
+| `src/schema.rs` | 142 | 95 | 22 | 1 | 24 |
+| `src/edit.rs` | 52 | 38 | 4 | 0 | 10 |
+| `src/keycheck.rs` | 54 | 49 | 5 | 0 | 0 |
+| `src/modules/logging.rs` | 51 | 34 | 9 | 0 | 8 |
+
+### Killed (tests added)
+
+- `migrate.rs`: `migrate_back` and `migrate_mount_back` accept a target equal to the file's version (nothing to do) and refuse
+  0 and a target above it; an older file goes back like a current one; a mount carried back still writes its version when
+  nothing needed renaming; restoring a dropped value that is already in place is not a collision.
+- `schema.rs`: a flag is refused for each way it can be wrong (not `--`, too short, holds `=`, holds a space); an integer is not
+  below the same number written as a float; a parse error names its line and column; colliding section titles get `-2`, `-3`;
+  a mount override may set none of the thirteen other fields.
+- `edit.rs`: a directory in the way is named "not a file", a read-only file "read-only" and left alone; `Debug` of a `Session` names
+  itself.
+- `keycheck.rs`: a source that starts with a blank line is checked on the right line; a directory adds up the computed names of
+  all its files; an escaped or multi-line literal is computed, not a key; a turbofish cut off by a statement end is not a call.
+- `logging.rs`: a refused token is quoted, cut at 32 characters with `...`, and control characters are escaped; each alias
+  (`err`, `fatal`, `critical`, `dbg`, `none`, `silent`, `quiet`) and the two-character minimum are suggested as designed.
+
+### Equivalent or a judgement (no test can tell, and why)
+
+- `migrate.rs` 351, `from == to` to `!=` in `finish`: `toml_edit` writes a parsed document back as the exact text it was given, so
+  returning the original text and re-printing the document give the same bytes.
+- `edit.rs` 410, `kind() == NotFound` to `true` in `save_with_backup`: a metadata error that is not "not found" makes the later write fail
+  too, and both ends refuse with "cannot write". I found no input where a save succeeds in one and not the other; this is a
+  judgement from reading the code, not a proof.
+
+### Timeouts (justified, not killed)
+
+- `schema.rs` 822 and 824 in `effective_steps` (`==` to `!=`, `+=` to `*=` or `-=`): the counter that numbers colliding step ids
+  no longer advances, so the loop never ends and the run is stopped by the timeout. A hang is a failure the tests do detect.

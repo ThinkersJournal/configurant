@@ -139,3 +139,54 @@ fn a_directory_is_walked_without_target_and_the_binary_exits_1_on_an_unknown_key
     assert_eq!(out.status.code(), Some(0));
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn a_source_that_starts_with_a_blank_line_is_checked_on_the_right_line() {
+    // Mutation pass 2026-12-16: the line-start table (`i + 1`) survived being `i - 1`, which underflows
+    // for a newline at the very start.
+    let src = "\nlet _ = c.get::<u16>(\"server.prot\");\n";
+    let r = check_source(&schema(), "a.rs", src);
+    assert_eq!(r.unknown.len(), 1);
+    assert_eq!(r.unknown[0].line, 2);
+}
+
+#[test]
+fn a_directory_adds_up_the_computed_names_of_all_its_files() {
+    // Mutation pass 2026-12-16: `total.dynamic += r.dynamic` survived `-=` and `*=`.
+    let root = std::env::temp_dir().join(format!("cfg-keycheck-dyn-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    for n in ["a.rs", "b.rs", "c.rs"] {
+        std::fs::write(
+            root.join("src").join(n),
+            "fn f() { let _ = c.get::<u16>(name); }\n",
+        )
+        .unwrap();
+    }
+    let r = check_dir(&schema(), &root).expect("walks");
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(r.dynamic, 3);
+    assert!(r.unknown.is_empty());
+}
+
+#[test]
+fn an_escaped_or_multi_line_literal_is_computed_not_a_key() {
+    // Mutation pass 2026-12-16: `!s.contains('\\') && !s.contains('\n')` survived being an `||`.
+    for src in [
+        "let _ = c.get::<u16>(\"server.\\x\");\n",
+        "let _ = c.get::<u16>(\"server.\nprot\");\n",
+    ] {
+        let r = check_source(&schema(), "a.rs", src);
+        assert!(r.unknown.is_empty());
+        assert_eq!(r.dynamic, 1);
+        assert_eq!(r.checked, 0);
+    }
+}
+
+#[test]
+fn a_turbofish_cut_off_by_a_statement_end_is_not_a_call() {
+    // Mutation pass 2026-12-16: the arm that stops at `;`, `{`, `}` and a newline survived being deleted.
+    let src = "let v = c.get::<u16; a>(\"server.prot\");\n";
+    let r = check_source(&schema(), "a.rs", src);
+    assert!(r.unknown.is_empty());
+    assert_eq!(r.checked, 0);
+}

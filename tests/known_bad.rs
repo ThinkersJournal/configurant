@@ -742,6 +742,45 @@ fn an_empty_table_for_an_unknown_key_is_still_an_unknown_key() {
 }
 
 #[test]
+fn carrying_back_has_exact_bounds_and_an_older_file_may_go_back() {
+    // Mutation pass 2026-12-16: the bounds in `migrate_back` survived `>` to `>=` and `>` to `<`.
+    let s = mig();
+    // To the version it already is: nothing to do, text untouched.
+    let same = "config_version = 3\n[server]\nport = 1\n";
+    let m = s.migrate_back(same, 3).expect("already at the target");
+    assert_eq!(m.text, same);
+    assert!(m.changes.is_empty());
+    // Target 0 and a target above the file are refused.
+    for to in [0, 4] {
+        assert!(
+            matches!(
+                s.migrate_back(same, to),
+                Err(MigrateError::BadTarget { target, .. }) if target == to
+            ),
+            "target {to}"
+        );
+    }
+    // A file older than the schema's version goes back like a current one.
+    let two = "config_version = 2\n[server]\nport = 1\n";
+    let m = s.migrate_back(two, 1).expect("an older file goes back");
+    assert_eq!((m.from, m.to), (2, 1));
+    assert!(table(&m.text).get("config_version").is_some());
+}
+
+#[test]
+fn restoring_a_dropped_value_that_is_already_there_is_not_a_collision() {
+    // Mutation pass 2026-12-16: `restore`'s `Some(s) if s == value` survived being replaced by `false`.
+    let s = dropper();
+    let back = s
+        .migrate_back("config_version = 2\n[legacy]\nmode = \"compat\"\n", 1)
+        .expect("the same value is already in place");
+    assert!(
+        back.changes.iter().all(|c| !c.contains("restored")),
+        "nothing was restored"
+    );
+}
+
+#[test]
 fn version_edges_are_named_errors() {
     let s = mig();
     assert!(matches!(
