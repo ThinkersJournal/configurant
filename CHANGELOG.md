@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.3 — CI
+
+The `deny` job runs cargo-deny from the checksummed release binary of CodeRipper's composite action (cargo-deny 0.20.2, SHA-256 checked, no Docker Hub pull, which throttles) instead of the EmbarkStudios Docker image. The job name, the checks and `deny.toml` are unchanged.
+
+— lane: coderipper
+
 ## 0.14.2 — Tests: the second mutation pass (`migrate`, `schema`, `edit`, `keycheck`, `logging`)
 
 `cargo-mutants` run over `migrate.rs`, `schema.rs`, `edit.rs`, `keycheck.rs` and `modules/logging.rs`: every real survivor now has a test (carrying a file or a mount back to its own version and refusing target 0 and above the file, restoring a value already in place, each way a flag can be wrong, an int against an equal float bound, the line and column of a parse error, numbered step ids, every field a mount override may not set, a directory or read-only file named by `save_with_backup`, a blank first line and computed names in the key check, the quoting and cut of a refused log token and its suggestions). The equivalent mutants and the timeouts are justified in `docs/MUTATION.md`; each new test was shown to kill its mutant by rerunning only those mutants. No library code changed.
