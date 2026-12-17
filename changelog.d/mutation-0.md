@@ -1,5 +1,0 @@
-kind: Tests: the first mutation pass; CodeRipper 0.52.4 pin; README fixes; capant 0.1.27
----
-`cargo-mutants` run over `typo.rs`, `config.rs`, `ports.rs`, `paths.rs` and part of `schema/check.rs`: every real survivor now has a test (a `config_version` out of range, an empty unknown table, a bool flag on the command line, typed access to float, bool and path, `Debug` of a config with a secret, a 253-character host name, which way a path is not absolute, `within` on Unix and Windows, step ids with `-` and `_`, choices and ranges on the wrong type); the equivalent mutants and the timeouts are justified in `docs/MUTATION.md`. Each new test was shown to kill its mutant by rerunning only those mutants.
-
-`ci.yml` pins CodeRipper's reusable `portfolio.yml` at commit `2cd65692` (tag `v0.52.4`), whose workflow sets CodeRipper 0.52.3; the job log line `installed: coderipper` is the proof. `capant` 0.1.27 (CodeRipper SUP-015). README: the commands say the schema file comes first and what `migrate` prints for a schema with no migration steps; one comment named code the example does not use. A fourth fresh-eyes trial is recorded in `docs/FRESH-EYES-TRIAL.md`.
