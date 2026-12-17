@@ -231,3 +231,14 @@ fn debug_shows_nothing_of_the_store_or_its_unlock() {
     assert!(!shown.contains(PASS));
     assert!(!shown.contains(&path.display().to_string()));
 }
+
+#[test]
+fn a_store_that_does_not_unlock_within_its_timeout_is_a_timed_out_failure() {
+    // Mutation pass 2026-12-17: the `TimedOut` arm of `failure` survived being deleted (it fell to `Unreachable`).
+    let d = tempfile::tempdir().unwrap();
+    let path = store(d.path(), &[("good", CANARY.as_bytes())]);
+    let mut c = config(&path, PASS);
+    c.timeout = Duration::from_nanos(1);
+    let e = SecretAntSource::open(c).err();
+    assert!(e == Some(SourceFailure::TimedOut));
+}

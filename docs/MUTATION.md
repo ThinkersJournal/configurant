@@ -92,3 +92,54 @@ alone in a tree with the new tests.
 
 - `schema.rs` 822 and 824 in `effective_steps` (`==` to `!=`, `+=` to `*=` or `-=`): the counter that numbers colliding step ids
   no longer advances, so the loop never ends and the run is stopped by the timeout. A hang is a failure the tests do detect.
+
+## Workspace members (2026-12-17, PR 1: secrets, secretant, web)
+
+Same method (`cargo mutants --package <member> --all-features --jobs 1 --timeout-multiplier 3`); each survivor was then re-run
+on its own, with the new tests in the tree, to prove the kill.
+
+| Member | Mutants | Caught | Missed | Timeout | Unviable |
+| --- | --- | --- | --- | --- | --- |
+| `configurant-secrets` | 69 | 49 | 13 | 0 | 7 |
+| `configurant-secretant` | 17 | 13 | 1 | 0 | 3 |
+| `configurant-web` | 166 | 108 | 25 | 19 | 14 |
+
+### Killed (tests added)
+
+- `secrets` `lib.rs`: several errors are joined by single newlines (no leading or trailing one); `Resolved` says whether it holds
+  anything and its `Debug` lists keys only, never a value (secret-masking `Debug`, killed first).
+- `secretant` `lib.rs` 49: a store that does not unlock within its timeout is `TimedOut`, not `Unreachable`.
+- `web` `guard.rs`: the constant-time compare tells swapped and equal-offset differences apart; a token is 32 hex digits and never
+  repeats; `Origin` and `Host` accept only this server's two names and port; `%XX` decodes in either case, a malformed or cut-short
+  escape is kept.
+- `web` `lib.rs` and `page.rs`: a post of a few KB is accepted (the 64 KiB limit); the style sheet is served with its type to a
+  session only; back and goto move between steps; buttons and progress show only where they apply; activity keeps the wizard alive;
+  a bool is a true/false select; a restart value says so on the review; a missing file is created on confirm (`actor.rs` 189: the guard forced `false` is caught, forced `true` times out).
+
+### Equivalent or a judgement
+
+- `secrets` `lib.rs` 88 (`interface_version -> 1`): equal while `SOURCE_INTERFACE_VERSION == 1`.
+- `secrets` `lib.rs` 281:44 and 283:16 in `resolve`: the schema parser already refuses a malformed `source`, so no schema reaches
+  the defensive check; a test cannot get there through the public API.
+- `web` `guard.rs` 58:62 (`|` to `^`): the two nibbles occupy disjoint bits.
+- `web` `page.rs` 136:27 (`&&` to `||` in `ty == "bool" && choices.is_empty()`): the schema allows `choices` only on an enum, so a
+  bool never has choices and both forms agree on every value that reaches the branch.
+- `web` `page.rs` 124 (`||` to `&&`): `editable` is `!secret` (`edit.rs` 142), so `secret` implies `!editable`.
+- `web` `lib.rs` 183 (`30 * 60` to `30 + 60`): the default idle time is not observable in test time (a 90 second wizard against a
+  1800 second one); the `/` form is killed (a zero idle time stops at once, and a test sees it does not).
+
+### Not verified on this host
+
+- `secrets` `file.rs` 88:36 and 113 (three mutants): the symlink and group/other-permission checks are `#[cfg(unix)]`, so their
+  tests do not run on this Windows host. The unix tests exist (`a_symlink_that_leaves_the_directory...`,
+  `a_file_readable_by_group_or_others_is_refused...`); whether they kill these mutants is not proven here.
+
+### Not yet killed
+
+- `web` `page.rs` 218 (the follow-up steps list on the review) needs a module registry in the test setup; it goes to the next pass.
+
+### Timeouts (justified, not killed)
+
+- `web`: 19 in the first run and 15 in the rerun are mutants that make a request or the actor loop hang or answer nothing
+  (`ask -> None`, `has_session -> false`, `post_event` arms deleted, `random_token` empty); the test run stops at the timeout, which
+  is a failure the tests detect.

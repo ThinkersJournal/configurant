@@ -620,3 +620,217 @@ async fn an_idle_wizard_stops_and_reports_abandoned() {
     assert_eq!(web.finished().await.unwrap(), Outcome::Abandoned);
     assert!(!file.exists(), "nothing was written");
 }
+
+// ---- mutation pass 2026-12-17 -------------------------------------------------------------------
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_post_body_of_a_few_kilobytes_is_accepted() {
+    // The limit is 64 KiB: `64 * 1024` survived being `64 + 1024` (1 088 bytes).
+    let dir = tmp();
+    let web = start(&dir.path().join("app.toml")).await;
+    let sid = log_in(&web).await;
+    let body = format!("v.mode=server&x={}&action=next", "a".repeat(5000));
+    assert_eq!(
+        raw_post(&web, &sid, &body),
+        Posted::Status("HTTP/1.1 303 See Other".to_owned())
+    );
+    let _ = web.idle_timeout(Duration::from_millis(1)).finished().await;
+}
+
+#[tokio::test]
+async fn the_style_sheet_is_served_with_its_type_to_a_session_only() {
+    let dir = tmp();
+    let web = start(&dir.path().join("app.toml")).await;
+    let sid = log_in(&web).await;
+    let css = send(Method::GET, &at(&web, &sid, "style.css"), None, "").await;
+    assert_eq!(css.status, 200);
+    assert!(!css.body.trim().is_empty(), "the style sheet has content");
+    assert!(
+        css.header("content-type")
+            .is_some_and(|t| t.starts_with("text/css"))
+    );
+    let none = send(
+        Method::GET,
+        &at(&web, "no-such-session", "style.css"),
+        None,
+        "",
+    )
+    .await;
+    assert_eq!(none.status, 403);
+    let _ = web.idle_timeout(Duration::from_millis(1)).finished().await;
+}
+
+#[tokio::test]
+async fn back_and_goto_move_between_steps() {
+    let dir = tmp();
+    let web = start(&dir.path().join("app.toml")).await;
+    let sid = log_in(&web).await;
+    assert_eq!(
+        post(&web, &sid, "v.mode=server&action=next").await.status,
+        303
+    );
+    assert!(
+        page(&web, &sid)
+            .await
+            .body
+            .contains("Where should it listen?")
+    );
+    assert_eq!(post(&web, &sid, "action=back").await.status, 303);
+    assert!(
+        page(&web, &sid)
+            .await
+            .body
+            .contains("What do you want to run?")
+    );
+    assert_eq!(post(&web, &sid, "action=goto:net").await.status, 303);
+    assert!(
+        page(&web, &sid)
+            .await
+            .body
+            .contains("Where should it listen?")
+    );
+    let _ = web.idle_timeout(Duration::from_millis(1)).finished().await;
+}
+
+#[tokio::test]
+async fn the_page_shows_progress_and_only_the_buttons_that_apply() {
+    let dir = tmp();
+    let web = start(&dir.path().join("app.toml")).await;
+    let sid = log_in(&web).await;
+    // First step: progress, no way back.
+    let first = page(&web, &sid).await.body;
+    assert!(
+        first.contains("<nav aria-label=\"Progress\">") && first.contains("aria-current=\"step\"")
+    );
+    assert!(first.contains("value=\"next\"") && !first.contains("value=\"back\""));
+    assert!(
+        !first.contains("<p></p>"),
+        "no empty paragraph for a step without an intro"
+    );
+    // A step with nothing changed to save has no confirm button, and a step that is not the review never has one.
+    assert!(!first.contains("value=\"confirm\""));
+    // With the default (client) the walk goes straight to the review: nothing changed, nothing to save.
+    post(&web, &sid, "v.mode=client&action=next").await;
+    let review = page(&web, &sid).await.body;
+    assert!(review.contains("<h1>Review</h1>") && review.contains("value=\"back\""));
+    assert!(
+        !review.contains("value=\"confirm\""),
+        "nothing changed, nothing to confirm"
+    );
+    // A change makes the confirm button appear, on the review only.
+    post(&web, &sid, "action=back").await;
+    post(&web, &sid, "v.mode=server&action=next").await;
+    let net = page(&web, &sid).await.body;
+    assert!(net.contains("value=\"back\"") && net.contains("value=\"next\""));
+    assert!(!net.contains("value=\"confirm\""));
+    post(&web, &sid, "v.server.port=9000&action=next").await;
+    let review = page(&web, &sid).await.body;
+    assert!(review.contains("value=\"confirm\""));
+    let _ = web.idle_timeout(Duration::from_millis(1)).finished().await;
+}
+
+#[tokio::test]
+async fn activity_keeps_the_wizard_alive_and_a_default_wizard_does_not_stop_at_once() {
+    // `touch` survived being empty; the 30-minute default survived being `30 / 60`.
+    let dir = tmp();
+    let web = start(&dir.path().join("app.toml")).await;
+    let sid = log_in(&web).await;
+    let (url, origin) = (at(&web, &sid, "event"), base(&web));
+    let fin = tokio::spawn(web.idle_timeout(Duration::from_millis(900)).finished());
+    for _ in 0..6 {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        send(Method::POST, &url, Some(&origin), "action=nxt").await;
+        assert!(
+            !fin.is_finished(),
+            "a request just arrived; the wizard is not idle"
+        );
+    }
+    // Quiet at last: it stops and says so.
+    assert_eq!(fin.await.unwrap().unwrap(), Outcome::Abandoned);
+
+    let dir = tmp();
+    let web = start(&dir.path().join("app.toml")).await;
+    let fin = tokio::spawn(web.finished());
+    tokio::time::sleep(Duration::from_millis(900)).await;
+    assert!(!fin.is_finished(), "the default idle time is not zero");
+    fin.abort();
+}
+
+const FLAGS: &str = r#"
+[project]
+name = "demo"
+version = "0.1.0"
+summary = "a demo"
+schema_version = 1
+
+[[value]]
+key = "verbose"
+type = "bool"
+default = false
+description = "chatty"
+restart = true
+
+[[step]]
+id = "all"
+title = "Everything"
+keys = ["verbose"]
+"#;
+
+async fn start_flags(file: &Path) -> Web {
+    let file = file.to_path_buf();
+    Web::start(move || {
+        let schema = Schema::parse(FLAGS).unwrap();
+        let config = Loader::new(&schema).build().unwrap();
+        Setup {
+            config,
+            modules: None,
+            needs: Needs::default(),
+            file,
+        }
+    })
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn a_bool_is_a_true_false_choice_and_a_restart_value_says_so_on_the_review() {
+    let dir = tmp();
+    let file = dir.path().join("new.toml");
+    let web = start_flags(&file).await;
+    let sid = log_in(&web).await;
+    let p = page(&web, &sid).await.body;
+    assert!(
+        p.contains("<select id=\"f0\" name=\"v.verbose\">")
+            && p.contains("value=\"true\"")
+            && p.contains("value=\"false\"")
+            && !p.contains("type=\"text\""),
+        "{p}"
+    );
+    post(&web, &sid, "v.verbose=true&action=next").await;
+    let review = page(&web, &sid).await.body;
+    assert!(
+        review.contains("These need a restart to take effect: verbose."),
+        "{review}"
+    );
+    // The file did not exist: confirming creates it (a missing file is an empty one, not an error).
+    let done = post(&web, &sid, "action=confirm").await;
+    assert_eq!(done.status, 200, "{}", done.body);
+    assert!(file.exists());
+    assert_eq!(web.finished().await.unwrap(), Outcome::Written(file));
+}
+
+#[tokio::test]
+async fn a_change_with_no_restart_does_not_mention_one() {
+    let dir = tmp();
+    let web = start(&dir.path().join("app.toml")).await;
+    let sid = log_in(&web).await;
+    post(&web, &sid, "v.mode=server&action=next").await;
+    post(&web, &sid, "v.server.port=9000&action=next").await;
+    let review = page(&web, &sid).await.body;
+    assert!(
+        review.contains("<table>") && !review.contains("need a restart"),
+        "{review}"
+    );
+    assert!(!review.contains("follow-up steps"), "{review}");
+    let _ = web.idle_timeout(Duration::from_millis(1)).finished().await;
+}
