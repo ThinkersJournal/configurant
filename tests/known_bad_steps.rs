@@ -187,3 +187,14 @@ fn a_secret_key_may_be_in_a_step() {
     ));
     assert!(e.is_ok(), "{e:?}");
 }
+
+#[test]
+fn a_step_id_may_hold_a_dash_and_an_underscore() {
+    // Mutation pass 2026-12-16: `|| c == '-'` became `&&` and nothing noticed.
+    for id in ["a-b", "a_b", "A1"] {
+        let text = schema(&format!(
+            "[[step]]\nid = \"{id}\"\ntitle = \"A\"\nkeys = [\"mode\"]\n"
+        ));
+        assert!(Schema::parse(&text).is_ok(), "step id {id} was refused");
+    }
+}

@@ -684,6 +684,103 @@ fn the_loader_refuses_a_file_at_another_config_version_by_name() {
 }
 
 #[test]
+fn choices_and_ranges_belong_to_enums_and_numbers_only() {
+    // Mutation pass 2026-12-16: the `choices` guard and the `min || max` test in `check_def` survived.
+    let text =
+        |extra: &str| format!("[[value]]\nkey='a.b'\ntype='string'\ndescription='d'\n{extra}\n");
+    assert!(matches!(
+        schema_err(&text("choices=['x']")),
+        SchemaError::ChoicesOnNonEnum(_)
+    ));
+    // Either bound alone is enough to refuse a range on text.
+    for bound in ["min=1", "max=9"] {
+        assert!(
+            matches!(schema_err(&text(bound)), SchemaError::RangeOnNonNumeric(_)),
+            "{bound}"
+        );
+    }
+}
+
+#[test]
+fn a_config_version_out_of_range_is_a_wrong_type_not_a_newer_file() {
+    // Mutation pass 2026-12-16: the "newer" arm's guard survived being replaced by `true` and `&&` by `||`.
+    let s = mig();
+    let load = |text: &str| Loader::new(&s).file("a.toml", text).build();
+    for text in [
+        "config_version = 0\n",
+        "config_version = -1\n",
+        "config_version = 4294967296\n",
+    ] {
+        let e = errors_of(load(text));
+        assert!(
+            matches!(&e[0], ConfigError::WrongType { key, .. } if key == "config_version"),
+            "an out-of-range config_version must be a wrong type"
+        );
+    }
+    // The largest value a u32 holds is still a newer file, named with its own number.
+    let e = errors_of(load("config_version = 4294967295\n"));
+    assert!(matches!(
+        &e[0],
+        ConfigError::FileNewer {
+            found: u32::MAX,
+            current: 3,
+            ..
+        }
+    ));
+}
+
+#[test]
+fn an_empty_table_for_an_unknown_key_is_still_an_unknown_key() {
+    // Mutation pass 2026-12-16: the `!t.is_empty()` guard in `flatten` survived being replaced by `true`,
+    // which would let `[bogus]` with nothing in it pass in silence.
+    let s = mig();
+    let e = errors_of(Loader::new(&s).file("a.toml", "[bogus]\n").build());
+    assert!(
+        matches!(&e[0], ConfigError::UnknownKey { key, .. } if key == "bogus"),
+        "an empty unknown table must be named"
+    );
+}
+
+#[test]
+fn carrying_back_has_exact_bounds_and_an_older_file_may_go_back() {
+    // Mutation pass 2026-12-16: the bounds in `migrate_back` survived `>` to `>=` and `>` to `<`.
+    let s = mig();
+    // To the version it already is: nothing to do, text untouched.
+    let same = "config_version = 3\n[server]\nport = 1\n";
+    let m = s.migrate_back(same, 3).expect("already at the target");
+    assert_eq!(m.text, same);
+    assert!(m.changes.is_empty());
+    // Target 0 and a target above the file are refused.
+    for to in [0, 4] {
+        assert!(
+            matches!(
+                s.migrate_back(same, to),
+                Err(MigrateError::BadTarget { target, .. }) if target == to
+            ),
+            "target {to}"
+        );
+    }
+    // A file older than the schema's version goes back like a current one.
+    let two = "config_version = 2\n[server]\nport = 1\n";
+    let m = s.migrate_back(two, 1).expect("an older file goes back");
+    assert_eq!((m.from, m.to), (2, 1));
+    assert!(table(&m.text).get("config_version").is_some());
+}
+
+#[test]
+fn restoring_a_dropped_value_that_is_already_there_is_not_a_collision() {
+    // Mutation pass 2026-12-16: `restore`'s `Some(s) if s == value` survived being replaced by `false`.
+    let s = dropper();
+    let back = s
+        .migrate_back("config_version = 2\n[legacy]\nmode = \"compat\"\n", 1)
+        .expect("the same value is already in place");
+    assert!(
+        back.changes.iter().all(|c| !c.contains("restored")),
+        "nothing was restored"
+    );
+}
+
+#[test]
 fn version_edges_are_named_errors() {
     let s = mig();
     assert!(matches!(

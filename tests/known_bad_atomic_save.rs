@@ -91,3 +91,35 @@ fn a_read_only_file_is_refused_and_left_alone() {
     assert!(saved.is_err());
     assert_eq!(text, "a = 1\n");
 }
+
+#[test]
+fn a_directory_in_the_way_is_named_not_a_file() {
+    // Mutation pass 2026-12-16: the `!m.is_file()` guard survived being `false`.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("app.toml");
+    fs::create_dir(&file).unwrap();
+    let e = save_with_backup(&file, "", "a = 2\n").unwrap_err();
+    assert!(e.contains("is not a file"), "the refusal names the cause");
+}
+
+#[test]
+fn a_read_only_file_is_named_read_only_and_left_alone() {
+    // Mutation pass 2026-12-16: the `readonly()` guard survived being `false`.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("app.toml");
+    fs::write(&file, "a = 1\n").unwrap();
+    let mut p = fs::metadata(&file).unwrap().permissions();
+    p.set_readonly(true);
+    fs::set_permissions(&file, p.clone()).unwrap();
+    let saved = save_with_backup(&file, "a = 1\n", "a = 2\n");
+    #[allow(
+        clippy::permissions_set_readonly_false,
+        reason = "only so the temporary directory can be removed"
+    )]
+    p.set_readonly(false);
+    fs::set_permissions(&file, p).unwrap();
+    let e = saved.unwrap_err();
+    assert!(e.contains("is read-only"), "the refusal names the cause");
+    assert_eq!(fs::read_to_string(&file).unwrap(), "a = 1\n");
+    assert_eq!(names(dir.path()), ["app.toml"], "no backup was made");
+}

@@ -28,3 +28,42 @@ fn edit_distance(a: &str, b: &str) -> usize {
     }
     prev[b.len()]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn edit_distance_counts_each_insert_delete_and_substitution_once() {
+        assert_eq!(edit_distance("abc", "abcdef"), 3, "three insertions");
+        assert_eq!(edit_distance("abcdef", "abc"), 3, "three deletions");
+        assert_eq!(edit_distance("abc", "abd"), 1, "one substitution");
+        assert_eq!(edit_distance("kitten", "sitting"), 3);
+        assert_eq!(edit_distance("", "abc"), 3);
+        assert_eq!(edit_distance("abc", ""), 3);
+        assert_eq!(edit_distance("same", "same"), 0);
+    }
+
+    #[test]
+    fn the_limit_is_a_third_of_the_name_and_at_least_two() {
+        // Nine characters: the limit is 3, so a name 3 edits away is suggested and one 4 edits away is not.
+        let near = Some("abcdefxyz".to_owned());
+        assert_eq!(suggestion("abcdefghi", ["abcdefxyz"].into_iter()), near);
+        assert_eq!(suggestion("abcdefghi", ["abcdewxyz"].into_iter()), None);
+        // Short names: the limit is 2.
+        assert_eq!(
+            suggestion("port", ["prt"].into_iter()),
+            Some("prt".to_owned())
+        );
+        assert_eq!(suggestion("port", ["pxxx"].into_iter()), None);
+    }
+
+    #[test]
+    fn the_closest_known_name_wins() {
+        let known = ["collar", "color"];
+        assert_eq!(
+            suggestion("colur", known.into_iter()),
+            Some("color".to_owned())
+        );
+    }
+}

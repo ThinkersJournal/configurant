@@ -284,3 +284,54 @@ fn the_documented_refusal_text_is_what_a_user_sees() {
          verbose than this key allows (at most `debug`)"
     );
 }
+
+#[test]
+fn a_refused_token_is_quoted_and_cut_at_32_characters() {
+    // Mutation pass 2026-12-16: `shown` survived being empty, a constant, `<` as `==` and `<` as `<=`.
+    use configurant::{Module, Value};
+    let l = Logging::new();
+    let msg = |v: &str| l.validate(&Value::String(v.to_owned())).unwrap_err();
+    let exactly = "x".repeat(32);
+    let m = msg(&exactly);
+    assert!(
+        m.contains(&format!("\"{exactly}\" is neither")),
+        "quoted, whole"
+    );
+    let longer = "x".repeat(40);
+    let m = msg(&longer);
+    assert!(
+        m.contains(&format!("\"{exactly}\"... is neither")),
+        "cut at 32, with dots"
+    );
+    assert!(!m.contains(&longer), "never the whole long token");
+    // A control character is escaped, not sent to the terminal.
+    let m = msg("a\u{1b}b");
+    assert!(m.contains("\\u{1b}") && !m.contains('\u{1b}'));
+}
+
+#[test]
+fn a_mistyped_level_is_met_with_the_level_it_probably_meant() {
+    // Mutation pass 2026-12-16: three alias arms and the two-character minimum in `suggestion` survived.
+    use configurant::{Module, Value};
+    let l = Logging::new();
+    let msg = |v: &str| l.validate(&Value::String(v.to_owned())).unwrap_err();
+    for (said, meant) in [
+        ("err", "error"),
+        ("fatal", "error"),
+        ("critical", "error"),
+        ("dbg", "debug"),
+        ("none", "off"),
+        ("silent", "off"),
+        ("quiet", "off"),
+        ("wa", "warn"),
+    ] {
+        let m = msg(said);
+        assert!(m.contains(&format!("did you mean `{meant}`?")), "{said}");
+    }
+    // One letter is too little to guess from.
+    let m = msg("w");
+    assert!(
+        !m.contains("did you mean"),
+        "one letter is not guessed from"
+    );
+}

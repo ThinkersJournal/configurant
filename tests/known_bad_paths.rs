@@ -426,3 +426,40 @@ fn a_secret_key_leaks_nothing() {
     assert!(!shown.contains("TOPSECRET"), "{shown}");
     assert!(shown.contains("<redacted>"), "{shown}");
 }
+
+// ---- mutation pass 2026-12-16 ---------------------------------------------------------------------
+
+fn message(p: &Paths, text: &str) -> String {
+    p.validate(&Value::String(text.to_owned()))
+        .expect_err("refused")
+}
+
+#[test]
+fn an_absolute_key_says_which_way_a_path_is_not_absolute() {
+    let p = windows().absolute();
+    assert!(message(&p, "a\\b").contains("write it from the root"));
+    assert!(message(&p, "\\x").contains("rooted but not complete"));
+}
+
+#[test]
+fn a_within_root_tells_a_foreign_drive_from_a_missing_drive() {
+    let p = windows().within("D:\\app");
+    assert!(
+        message(&p, "E:\\x").contains("outside the allowed directory"),
+        "another drive is outside"
+    );
+    assert!(
+        message(&p, "\\x").contains("has no drive"),
+        "a root with no drive cannot be checked"
+    );
+}
+
+#[test]
+fn on_unix_the_within_check_is_case_sensitive() {
+    let p = unix().within("/srv/App");
+    assert!(p.validate(&Value::String("/srv/App/x".to_owned())).is_ok());
+    assert!(
+        p.validate(&Value::String("/srv/app/x".to_owned())).is_err(),
+        "/srv/app is not /srv/App on Unix"
+    );
+}

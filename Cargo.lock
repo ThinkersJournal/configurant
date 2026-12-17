@@ -693,9 +693,9 @@ dependencies = [
 
 [[package]]
 name = "capant"
-version = "0.1.23"
+version = "0.1.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f123158d249a807216428145628cfe2528a3b8a60a368c2f69648a7042ce7a32"
+checksum = "f33a097c5cf933fdd7560c5afaa2e3ab6843322ed09ac4ea086fd2030cd5364c"
 
 [[package]]
 name = "castaway"
@@ -880,7 +880,7 @@ dependencies = [
 
 [[package]]
 name = "configurant"
-version = "0.14.0"
+version = "0.14.2"
 dependencies = [
  "clap",
  "persistant",
@@ -897,7 +897,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-gui"
-version = "0.14.0"
+version = "0.14.2"
 dependencies = [
  "clap",
  "configurant",
@@ -910,7 +910,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-scan"
-version = "0.14.0"
+version = "0.14.2"
 dependencies = [
  "clap",
  "configurant",
@@ -925,7 +925,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-secretant"
-version = "0.14.0"
+version = "0.14.2"
 dependencies = [
  "configurant",
  "configurant-secrets",
@@ -935,7 +935,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-secrets"
-version = "0.14.0"
+version = "0.14.2"
 dependencies = [
  "configurant",
  "tempfile",
@@ -945,7 +945,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-tui"
-version = "0.14.0"
+version = "0.14.2"
 dependencies = [
  "clap",
  "configurant",
@@ -957,7 +957,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-web"
-version = "0.14.0"
+version = "0.14.2"
 dependencies = [
  "configurant",
  "getrandom 0.4.4",
