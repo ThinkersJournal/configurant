@@ -123,3 +123,18 @@ fn the_header_names_computed_reads_and_has_no_conflict_line_without_a_conflict()
     assert!(h.query_by_label_contains("Decide by hand").is_none());
     assert!(h.query_by_label_contains("PARTIAL").is_none());
 }
+
+#[test]
+fn the_scanning_screen_names_the_directory_being_scanned() {
+    // Mutation pass 2026-12-17: `scanning_ui` survived returning at once without drawing anything.
+    let config = config();
+    let mut h = harness(&config, SCHEMA);
+    h.get_by_label("Add from scan").click();
+    h.step();
+    h.step();
+    assert!(h.query_by_label_contains("Scanning `.`").is_some());
+    assert!(
+        h.query_by_label_contains("Closing the window abandons the scan")
+            .is_some()
+    );
+}

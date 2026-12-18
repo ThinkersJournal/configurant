@@ -164,6 +164,30 @@ The earlier timeouts, by contrast, are infinite loops in the mutant: `web` `guar
   check, the window's `ui`, the native-options `renderer`): these run only once a terminal or window is open.
 - `gui` `lib.rs` 354:32: the guard behind the `Edit` button, which is disabled for a secret, so the guard cannot be reached through
   the window; the disabled button is tested.
-- `gui` `lib.rs` 318:37, 608:70, 639:16, 675:9, 780:27: the quit chord's modifier test, the selected row's highlight, the detail pane,
-  the scanning screen and the edit box's focus rule need key modifiers and pixel state that the test harness here does not give.
-  Next pass.
+- `gui` `lib.rs` 608:70 (the selected row's highlight): the harness here gives no selected-state check on a row. 318:37, 639:16, 675:9
+  and 780:27 were left in PR 2 and are killed in PR 3 (below).
+
+## Workspace members, PR 3 (2026-12-17: gui next pass)
+
+Re-run of the four `gui` survivors the new tests reach, `--jobs 1`, own target directory (see "How the runs were made"): 4 caught.
+
+### Killed (tests added)
+
+- `lib.rs` 318:37 (`&&` to `||` in the quit chord): Command-Q quits and a plain Q does not (`tests/mutation_pass_keys.rs`).
+- `lib.rs` 639:16 (`!` deleted before the choices test in the detail pane): "Choices: info, debug" shows for an enum and no
+  "Choices:" line shows for an integer.
+- `lib.rs` 675:9 (`scanning_ui` returns at once): the Scanning screen names the directory and says that closing the window abandons
+  the scan (`tests/mutation_pass.rs`).
+- `lib.rs` 780:27 (`&&` to `||` in the edit box): leaving the box with `Tab` does not stage the value, and `Enter` in the box does.
+
+### Left in `configurant-gui` (13 of the 17 of PR 2), each with its reason
+
+- `lib.rs` 354:32: the guard behind the `Edit` button, which is disabled for a secret, so the window cannot reach it; the disabled
+  button is tested.
+- `lib.rs` 600:48 (two mutants) and 703:48 (two mutants): a scroll area's maximum height, `available - 170`; a layout size the test
+  window does not tell apart.
+- `lib.rs` 608:70: the selected row's highlight; no selected-state check on a row in this harness.
+- `lib.rs` 876:13: the `Url` endpoint hint; no backend in this build has a URL endpoint.
+- `main.rs` 74:5, 125:9, 193:8, 193:35, 193:38, 253:13: the write path, the window's `ui`, the needs check and the `renderer` option run
+  only once a window is open.
+

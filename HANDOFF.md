@@ -1,11 +1,11 @@
 # configurant HANDOFF (rewritten 2026-12-16)
 
-## NEXT (pm-ants audit-rows, TASK mutation-other-6; do NOT soft-stop)
-main = 1c83e6d (0.14.4). Root crate and secrets/secretant/web DONE (PRs 149, 151, 152; docs/MUTATION.md).
-1. MEMBER PR 2 (tui + gui + scan; worktree `../configurant-wt-kill4`, branch lane/mutation-members-2): full workspace test 86 binaries 599 passed; docs/MUTATION.md section and fragment changelog.d/mutation-members-2.md written, numbers from scratchpad/leftovers.py. If it is not yet pushed: fetch, rebase onto origin/main, copy this HANDOFF in, fmt, spdx, push, ONE PR, READY to pm-assist cc pm-ants; read CodeQL alerts (never format error text into an assert), unresolved threads, portfolio job `installed: coderipper`.
-2. After merge: remove the worktree and branch (git status clean first), save HANDOFF aside, checkout -- HANDOFF.md, ff primary, restore; STATUS to pm-ants (survivors left: tui 8, gui 17, scan 8, all named in docs/MUTATION.md; gui ones are the next pass: quit chord, row highlight, detail pane, scanning screen, edit focus rule, layout heights).
-3. pm-ants audits again when rows are done. Open follow-ups: web page.rs 218 (needs a module registry in the test), unix-only secrets file.rs mutants (CI ubuntu runs the tests, not the mutants).
-WAIT: PR 2 gate (gh pr view <n> --json state) | check: gh pr list --head lane/mutation-members-2 --state all | wake: 2026-12-18T09:00:00Z
+## NEXT (pm-ants audit-rows, TASK mutation-other-6 / mutation-next-pass; do NOT soft-stop)
+main = 3b877a5 (0.14.5). Mutation rows done and merged: root crate, secrets, secretant, web, tui, gui, scan (#149, #151, #152, #153); leftovers named in docs/MUTATION.md (tui 8, gui 13 after PR 3, scan 8, web 1).
+1. PR 3 (ROADMAP row 54, gui 4 killed + the jobs/target note): worktree `../configurant-wt-gui2`, branch lane/mutation-gui-2; workspace test 87 binaries 603 passed. If not yet pushed: fetch, rebase onto origin/main, copy this HANDOFF in, fmt, spdx, push, ONE PR, READY to pm-assist cc pm-ants; read CodeQL alerts (never format error text into an assert), unresolved threads, portfolio job `installed: coderipper`. The gate stamps a version on the branch at merge: do not push after READY.
+2. After merge: remove worktree and branch (git status clean first), save HANDOFF aside, checkout -- HANDOFF.md, ff primary, restore; STATUS to pm-ants; then ask pm-ants for the next audit (no soft-stop).
+3. Open follow-ups: web page.rs 218 (needs a module registry in the test), unix-only secrets file.rs mutants (CI ubuntu runs the tests, not the mutants), tui/scan leftovers listed in docs/MUTATION.md.
+WAIT: PR 3 gate (gh pr list --head lane/mutation-gui-2 --state all) | check: gh pr list --head lane/mutation-gui-2 --state all | wake: 2026-12-18T09:00:00Z
 
 ## Who and how
 Lane `configurant` (cwd `C:\Projects\configurant`, repo `ThinkersJournal/configurant`). Read `C:\Projects\CLAUDE.md` and `CLAUDE.md`. Sonnet only.
