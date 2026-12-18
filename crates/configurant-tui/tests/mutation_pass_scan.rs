@@ -46,6 +46,7 @@ impl Resolver for Std {
 
 fn found(name: &str) -> configurant_scan::Proposals {
     let root = std::env::temp_dir().join(format!("cfg-tui-mut-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(root.join("src").join("main.rs"), SOURCE).unwrap();
     let schema = Schema::parse(SCHEMA).unwrap();

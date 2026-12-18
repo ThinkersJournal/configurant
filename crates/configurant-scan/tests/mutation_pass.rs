@@ -115,6 +115,7 @@ fn only_a_function_read_takes_a_default_and_the_default_has_a_known_shape() {
 #[test]
 fn source_files_lists_rust_files_sorted_and_skips_the_rest() {
     let root = std::env::temp_dir().join(format!("cfg-scan-mut-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(root.join("src").join("b.rs"), "").unwrap();
     std::fs::write(root.join("src").join("a.rs"), "").unwrap();
@@ -163,6 +164,7 @@ const STD: &str = "/rust/library/std/src/env.rs";
 fn scan_text(name: &str, source: &str, answers: Vec<&'static str>) -> configurant_scan::Proposals {
     let root: PathBuf =
         std::env::temp_dir().join(format!("cfg-scan-mut-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(root.join("src").join("main.rs"), source).unwrap();
     let schema = Schema::parse(SCHEMA).unwrap();

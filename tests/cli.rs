@@ -83,6 +83,7 @@ fn bad_input_exits_2_with_a_named_error_and_no_secret() {
 #[test]
 fn migrate_prints_by_default_and_writes_only_when_told_keeping_a_backup() {
     let dir = std::env::temp_dir().join(format!("configurant-migrate-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let schema = dir.join("schema.toml");
     let file = dir.join("app.toml");
@@ -132,6 +133,7 @@ fn migrate_prints_by_default_and_writes_only_when_told_keeping_a_backup() {
 fn migrate_carries_a_mounted_fragments_options_with_mount_and_refuses_a_bad_mount() {
     let dir =
         std::env::temp_dir().join(format!("configurant-migrate-mount-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let schema = dir.join("schema.toml");
     let fragment = dir.join("webhost.toml");
@@ -185,6 +187,7 @@ fn migrate_carries_a_mounted_fragments_options_with_mount_and_refuses_a_bad_moun
 #[test]
 fn explain_layers_a_config_file_below_the_environment_and_never_echoes_a_secret_in_it() {
     let dir = std::env::temp_dir().join(format!("configurant-explain-file-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("app.toml");
     std::fs::write(&file, "[server]\nport = 8500\n").unwrap();

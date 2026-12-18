@@ -89,6 +89,7 @@ fn a_report_never_shows_a_secret_value_only_key_names() {
 
 fn tree(name: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("cfg-keycheck-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::create_dir_all(root.join("target")).unwrap();
     std::fs::write(
@@ -154,6 +155,7 @@ fn a_source_that_starts_with_a_blank_line_is_checked_on_the_right_line() {
 fn a_directory_adds_up_the_computed_names_of_all_its_files() {
     // Mutation pass 2026-12-16: `total.dynamic += r.dynamic` survived `-=` and `*=`.
     let root = std::env::temp_dir().join(format!("cfg-keycheck-dyn-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
     for n in ["a.rs", "b.rs", "c.rs"] {
         std::fs::write(
