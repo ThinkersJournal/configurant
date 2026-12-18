@@ -22,6 +22,12 @@ impl std::ops::Deref for Root {
     }
 }
 
+impl AsRef<std::path::Path> for Root {
+    fn as_ref(&self) -> &std::path::Path {
+        &self.0
+    }
+}
+
 impl Drop for Root {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
