@@ -843,3 +843,66 @@ async fn a_change_with_no_restart_does_not_mention_one() {
     assert!(!review.contains("follow-up steps"), "{review}");
     let _ = web.idle_timeout(Duration::from_millis(1)).finished().await;
 }
+
+const PERSIST: &str = r#"
+[project]
+name = "demo"
+version = "0.1.0"
+summary = "a demo"
+schema_version = 1
+
+[[value]]
+key = "storage.backend"
+type = "string"
+default = "memory"
+description = "where records are kept"
+provider = "persistant"
+
+[[step]]
+id = "all"
+title = "Storage"
+keys = ["storage.backend"]
+"#;
+
+#[tokio::test]
+async fn a_change_a_module_plans_lists_its_follow_up_steps_as_not_done() {
+    // Mutation pass 2026-12-17: `web` `page.rs` 218 (`!r.actions.is_empty()`) needs a registered module that plans something.
+    use configurant::Modules;
+    use configurant::persistant::{Durability, PersistantModule};
+    let dir = tmp();
+    let file = dir.path().join("app.toml");
+    let web = Web::start(move || {
+        let schema = Schema::parse(PERSIST).unwrap();
+        let mut modules = Modules::new();
+        modules
+            .register(Box::new(
+                PersistantModule::new().min_durability(Durability::Volatile),
+            ))
+            .unwrap();
+        let config = Loader::new(&schema)
+            .modules(&modules)
+            .file("demo.toml", "[storage]\nbackend = \"fs\"\n")
+            .build()
+            .unwrap();
+        Setup {
+            config,
+            modules: Some(modules),
+            needs: Needs::default(),
+            file,
+        }
+    })
+    .await
+    .unwrap();
+    let sid = log_in(&web).await;
+    post(&web, &sid, "v.storage.backend=memory&action=next").await;
+    let review = page(&web, &sid).await.body;
+    assert!(
+        review.contains("These follow-up steps are listed but <strong>not done</strong> here:"),
+        "the review lists the follow-up steps"
+    );
+    assert!(
+        review.contains("<ul><li>"),
+        "the review lists the follow-up steps"
+    );
+    let _ = web.idle_timeout(Duration::from_millis(1)).finished().await;
+}
