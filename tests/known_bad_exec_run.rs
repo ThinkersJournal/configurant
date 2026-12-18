@@ -19,6 +19,8 @@ fn root() -> PathBuf {
         std::process::id(),
         N.fetch_add(1, Ordering::SeqCst)
     ));
+    // A process id can come round again: start from an empty directory, never one an older run left a state file in.
+    let _ = std::fs::remove_dir_all(&p);
     std::fs::create_dir_all(&p).unwrap();
     p.canonicalize().unwrap()
 }

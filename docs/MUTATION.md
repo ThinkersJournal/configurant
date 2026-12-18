@@ -155,8 +155,8 @@ The earlier timeouts, by contrast, are infinite loops in the mutant: `web` `guar
 
 - `scan` `lsp.rs` 124:54, 124:65, 135:9: the position arithmetic of the grace period and the server's shutdown need a running language
   server; `tests/real_rust_analyzer.rs` and the Python and TypeScript ones run only where one is installed. Not run here.
-- `tui` `lib.rs` 242:9 (`tick` does nothing) and 687:70 (`ticks % 4` to `/`): the copy spinner turns only while a copy runs for
-  longer than one frame, which a test cannot hold still without a clock; the Scanning screen's spinner is killed.
+- `tui` `lib.rs` 242:9 (`tick` does nothing) and 687:70 (`ticks % 4` to `/`): left in PR 2 and killed in PR 4 (below): the app stays on
+  the copying screen until the caller hands back the result, so a test holds it still and ticks it.
 - `tui` `lib.rs` 633:13 and `gui` `lib.rs` 876:13 (the `Url` endpoint hint): no backend in this build has a URL endpoint.
 - `tui` `lib.rs` 780:59 (`+` to `*` in a layout height) and `gui` `lib.rs` 600:48, 703:48 (height arithmetic): a layout size, drawn the
   same in a test terminal of the sizes used.
@@ -191,3 +191,56 @@ Re-run of the four `gui` survivors the new tests reach, `--jobs 1`, own target d
 - `main.rs` 74:5, 125:9, 193:8, 193:35, 193:38, 253:13: the write path, the window's `ui`, the needs check and the `renderer` option run
   only once a window is open.
 
+## Workspace members, PR 4 (2026-12-18: the root files not yet mutated, and the reachable leftovers)
+
+Every run `cargo mutants 27.1 --all-features --jobs 1 --timeout-multiplier 3`, one file per run, a target directory of its own (see
+"How the runs were made"). "Proof" is a re-run of only the named survivors after the tests below were added.
+
+| File | Mutants | Missed | Caught | Unviable | Killed (proof run) | Named, not killed |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| `src/exec/run.rs` | 87 | 26 | 55 | 6 | 20 of 20 re-run | 6 |
+| `src/exec.rs` | 55 | 5 | 45 | 5 | 5 of 5 | 0 |
+| `src/persistant/transfer.rs` | 54 | 6 | 33 | 15 | 6 of 6 | 0 |
+| `src/wizard.rs` | 48 | 7 | 29 | 12 | 6 of 6 | 1 |
+| `src/view.rs` | 9 | 0 | 5 | 4 | none missed | 0 |
+| `src/project.rs` | 31 | 9 | 21 | 1 | 9 of 9 | 0 |
+| `src/value.rs` | 32 | 3 | 25 | 4 | 2 of 2 | 1 |
+| `src/json_schema.rs` | 71 | 20 | 41 | 10 | 15 of 21 re-run, then 66:30 alone | 5 |
+
+`exec/run.rs`: 26 missed, of which 20 are killed (the trait defaults a host that implements only `secret` gets, `Secret`'s `Debug`,
+every `Failure` and `RunError` sentence, `Report::ok` over a run that stopped early, an unreadable state file, undo of a path already
+gone, an undo that points at another directory or file, the file and command checks, a directory or file in a step's way, the
+executor's `Debug`) in `tests/mutation_pass_root_exec_run.rs`, and the six named below were left out of the re-run.
+`exec.rs`: the inline limit, the mode bound, every `Problem` sentence, `SecretRef`'s `Debug` and the Windows mode note
+(`tests/mutation_pass_root_exec.rs`). `persistant/transfer.rs`: a transfer end's `Debug` (kind, never the address), the page size's floor,
+a job's two ids (`tests/mutation_pass_root_persistant_transfer.rs`). `wizard.rs`: resume keeps each known step once, an edit that hides
+the current step moves on, a step reached earlier but ahead is still to do, the review can go back (`tests/mutation_pass_root_wizard.rs`).
+`project.rs`: the format names and their parse, which `env` names are usable, a control character, the source note
+(`tests/mutation_pass_root_project.rs`). `value.rs`: an integer reads as a float, and a deserialize error that quotes no secret stays
+readable while one that would is withheld (`tests/mutation_pass_root_value.rs`). `json_schema.rs`: the printer's layout, every type and
+default, the control-character escape (`tests/mutation_pass_root_json_schema.rs`).
+
+### Also killed in PR 4
+
+- `web` `page.rs` 218:30 (`!r.actions.is_empty()`): a registered module whose change plans a follow-up step makes the review list it as
+  "not done" (`crates/configurant-web/tests/web.rs`); 1 mutant, 1 caught.
+- `tui` `lib.rs` 242:9 and 687:70 (the copy spinner): `tests/mutation_pass_spinner.rs`; 3 mutants, 3 caught.
+
+### Not killed, named with the reason
+
+- `exec/run.rs` 437:23 (the `NotFound` guard forced `true`, in `remove`): needs a metadata error that is not `NotFound`, which this host
+  does not give for a path inside a root it made.
+- `exec/run.rs` 555:30 (the symlink guard in a file step): a symlink needs a privilege here; `known_bad_exec_run.rs` has the symlink test
+  and CI runs it on Linux and macOS.
+- `exec/run.rs` 638:9 (`implicit_verify` returns `Ok`): it reads back the bytes the step just wrote; no test can change them in between.
+- `exec/run.rs` 697:5 and 701:39 (`set_mode`, three mutants): `#[cfg(unix)]`; this host is Windows. The owner-only secret file test runs
+  in CI on Linux.
+- `wizard.rs` 288:86 (`<` to `<=` in the step list): equivalent. The one index where they differ, `i == c`, is the arm above it
+  ("current").
+- `value.rs` 217:30 (`-` to `/` when stripping the quotes of a `Debug` form): the form gains the closing quote, which every message
+  serde produces supplies; no message here quotes the escaped form without it.
+- `json_schema.rs` 60:43 (`depth + 1` to `-` or `*` when an array writes an item) and 125:9, 126:9 (`type_name`'s `Table` and `Map`
+  arms), 151:28 (`!d.choices.is_empty()` forced `true`): an array holds only text in this export, so the depth of a nested item is never
+  shown; the schema refuses a `[[value]]` of type table or map, and an enum with no choices, before the export runs.
+- `scan` `lsp.rs` 124:54, 124:65, 135:9: the grace period and the server's shutdown need a running language server.
+- `scan` `rust.rs` 172:55 and `main.rs` 77:23: equivalent (above). `rust.rs` 157:16 and `lsp.rs` 124:32: timeouts (above).
