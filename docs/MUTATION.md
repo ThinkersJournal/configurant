@@ -244,3 +244,32 @@ default, the control-character escape (`tests/mutation_pass_root_json_schema.rs`
   shown; the schema refuses a `[[value]]` of type table or map, and an enum with no choices, before the export runs.
 - `scan` `lsp.rs` 124:54, 124:65, 135:9: the grace period and the server's shutdown need a running language server.
 - `scan` `rust.rs` 172:55 and `main.rs` 77:23: equivalent (above). `rust.rs` 157:16 and `lsp.rs` 124:32: timeouts (above).
+
+## Workspace members, PR 5 (2026-12-18: the leftovers of the window and the terminal)
+
+Proof reruns, `--jobs 1`, one target directory per run, `--timeout-multiplier 3`.
+
+### Killed (tests added)
+
+- `gui` `lib.rs` 600:48 and 703:48 (`-` to `/` in the scroll height of the value list and of the proposal list): with 40 rows in a
+  380 px window the list must still show 8 (10 unmutated) and 7 (9 unmutated) rows above the buttons, and the buttons stay in the window
+  (`crates/configurant-gui/tests/mutation_pass_layout.rs`). 4 mutants, 4 caught.
+- `tui` `lib.rs` 780:59 (`header.len() + 1` to `* 1`, the spacer row between the proposal header and the list): the row above the
+  list is blank and the header is the row before it (`crates/configurant-tui/tests/mutation_pass_scan.rs`). 2 mutants, 2 caught.
+
+### Not killed, named with the reason
+
+- `gui` `main.rs` 253:13 (the `renderer` field of `eframe::NativeOptions` deleted): the options are built only in `main`, which opens a
+  window; a missed mutant of the proof run, no test can read them.
+- `gui` `lib.rs` 354:32 (`!f.editable` to `f.editable`, the secret guard in `BeginEdit`): the Edit button is disabled for a secret, so only a
+  double click on the row reaches it. A double click built from raw pointer events in `egui_kittest` did not register as one (three
+  attempts, the editor test and the message query both stayed empty), so no test here reaches it.
+- `gui` `lib.rs` 876:13 and `tui` `lib.rs` 633:13 (the hint for a URL endpoint): this build's backends are the registry only; a URL
+  backend (postgres, redis) is not compiled into the test builds, so `endpoint_spec` never returns `Url` there.
+- `gui` `lib.rs` 608:70 (the selected row's highlight), `gui` `main.rs` 74:5, 125:9, 193:8, 193:35, 193:38 and `tui` `main.rs` 72:5, 125:8,
+  125:35, 125:38 (`write`, `endpoint_answers` and `main`'s flag checks): they run only from the binary, which takes over the screen
+  or opens a window; the binary tests in `tests/binary.rs` cover the flags that fail before that point. Moving them into the library
+  would change shipped code, so they wait on a decision.
+- `scan` `lsp.rs` 124:54, 124:65, 135:9 (the grace period and the shutdown of a language server): they need a running server.
+  `rust.rs` 172:55 and `main.rs` 77:23: equivalent (above). `rust.rs` 157:16 and `lsp.rs` 124:32: timeouts (above).
+
