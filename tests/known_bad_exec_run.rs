@@ -12,7 +12,29 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 const CANARY: &str = "hunter2-canary-9f3a";
 
-fn root() -> PathBuf {
+/// A scratch directory that is removed when the test ends, so the temp folder does not fill with state files.
+struct Root(PathBuf);
+
+impl std::ops::Deref for Root {
+    type Target = PathBuf;
+    fn deref(&self) -> &PathBuf {
+        &self.0
+    }
+}
+
+impl AsRef<std::path::Path> for Root {
+    fn as_ref(&self) -> &std::path::Path {
+        &self.0
+    }
+}
+
+impl Drop for Root {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn root() -> Root {
     static N: AtomicU32 = AtomicU32::new(0);
     let p = std::env::temp_dir().join(format!(
         "configurant-run-{}-{}",
@@ -22,7 +44,7 @@ fn root() -> PathBuf {
     // A process id can come round again: start from an empty directory, never one an older run left a state file in.
     let _ = std::fs::remove_dir_all(&p);
     std::fs::create_dir_all(&p).unwrap();
-    p.canonicalize().unwrap()
+    Root(p.canonicalize().unwrap())
 }
 
 fn s(p: &Path) -> String {

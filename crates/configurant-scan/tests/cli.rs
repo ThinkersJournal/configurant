@@ -63,6 +63,7 @@ fn fake_server() -> std::path::PathBuf {
 
 fn project_reading_an_env_var(name: &str) -> std::path::PathBuf {
     let root = std::env::temp_dir().join(format!("cfg-scan-proj-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(
         root.join("src").join("main.rs"),

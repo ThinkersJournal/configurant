@@ -44,6 +44,7 @@ fn scan_source(
 ) -> Proposals {
     let root: PathBuf =
         std::env::temp_dir().join(format!("cfg-scan-lang-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).unwrap();
     std::fs::write(root.join(file), source).unwrap();
     let schema = Schema::parse(SCHEMA).unwrap();
@@ -144,6 +145,7 @@ impl Resolver for Recording {
 fn positions(file: &str, source: &str, lang: Language) -> Vec<(u32, u32)> {
     let root: PathBuf =
         std::env::temp_dir().join(format!("cfg-scan-pos-{file}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).unwrap();
     std::fs::write(root.join(file), source).unwrap();
     let schema = Schema::parse(SCHEMA).unwrap();

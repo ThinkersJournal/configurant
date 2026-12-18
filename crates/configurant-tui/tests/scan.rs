@@ -48,6 +48,7 @@ impl Resolver for Scripted {
 
 fn project(name: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("cfg-tui-scan-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(root.join("src").join("main.rs"), SOURCE).unwrap();
     root

@@ -47,6 +47,7 @@ impl Resolver for Scripted {
 
 fn found(name: &str, resolves: bool) -> Proposals {
     let root = std::env::temp_dir().join(format!("cfg-gui-scan-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(root.join("src").join("main.rs"), SOURCE).unwrap();
     let schema = Schema::parse(SCHEMA).unwrap();
