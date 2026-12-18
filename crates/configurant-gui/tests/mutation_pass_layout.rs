@@ -90,9 +90,10 @@ fn small_harness<'a>(config: &'a Config, setup_text: &str) -> Harness<'a, Rig<'a
     Harness::builder()
         .with_size([520.0, WINDOW_HEIGHT])
         .build_ui_state(
-            |ui, r: &mut Rig| match r.app.ui(ui) {
-                Effect::Scan(_) => r.seen.scan_started = true,
-                _ => {}
+            |ui, r: &mut Rig| {
+                if let Effect::Scan(_) = r.app.ui(ui) {
+                    r.seen.scan_started = true;
+                }
             },
             Rig {
                 app,
