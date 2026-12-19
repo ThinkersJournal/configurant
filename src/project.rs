@@ -120,7 +120,7 @@ impl Config {
                 });
                 continue;
             }
-            match self.value(&def.key) {
+            match self.raw_value(&def.key) {
                 None => p.skipped.push(Skipped {
                     key: def.key.clone(),
                     reason: "not set",

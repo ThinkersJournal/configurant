@@ -40,7 +40,9 @@ pub(crate) fn too_large(text: &str) -> Option<String> {
     })
 }
 
-pub use config::{Config, DEFAULT_ORDER, ExplainLine, Explanation, FromValue, Layer, Loader};
+pub use config::{
+    Config, ConfigValue, DEFAULT_ORDER, ExplainLine, Explanation, FromValue, Layer, Loader,
+};
 pub use error::{ConfigError, Errors, Origin};
 pub use migrate::{MigrateError, Migrated};
 pub use module::{

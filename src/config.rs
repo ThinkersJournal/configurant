@@ -831,8 +831,16 @@ impl Config {
         &self.schema
     }
 
-    /// The winning value of `key`, if any layer set it.
-    pub fn value(&self, key: &str) -> Option<&Value> {
+    /// The winning value of `key`, if any layer set it. Read the value itself with
+    /// [`ConfigValue::expose`]; formatting a `ConfigValue` of a secret key shows `<redacted>`.
+    pub fn value(&self, key: &str) -> Option<ConfigValue<'_>> {
+        let value = self.raw_value(key)?;
+        let secret = self.schema.get(key).is_some_and(|d| d.secret);
+        Some(ConfigValue { value, secret })
+    }
+
+    /// The winning value of `key`, raw: for this crate's own code, which already holds the secret flag.
+    pub(crate) fn raw_value(&self, key: &str) -> Option<&Value> {
         self.chains.get(key).and_then(|c| c.last()).map(|(_, v)| v)
     }
 
@@ -841,7 +849,7 @@ impl Config {
         if self.schema.table(key).is_none() {
             return Err(self.unknown_lookup(key));
         }
-        match self.value(key) {
+        match self.raw_value(key) {
             Some(Value::Rows(rows)) => Ok(rows),
             _ => Ok(&[]),
         }
@@ -852,7 +860,7 @@ impl Config {
         if self.schema.map(key).is_none() {
             return Err(self.unknown_lookup(key));
         }
-        Ok(match self.value(key) {
+        Ok(match self.raw_value(key) {
             Some(Value::Map(m)) => Some(m),
             _ => None,
         })
@@ -886,7 +894,7 @@ impl Config {
         let mut root = toml::Table::new();
         let mut secrets: Vec<Value> = Vec::new();
         for key in self.schema.all_keys() {
-            let v = self.value(key);
+            let v = self.raw_value(key);
             if let Some(v) = v.filter(|_| self.schema.get(key).is_some_and(|d| d.secret)) {
                 secrets.push(v.clone());
             }
@@ -1023,6 +1031,51 @@ pub struct Explanation {
     pub privileged: Option<String>,
     /// Every layer that set the key; empty if none did.
     pub chain: Vec<ExplainLine>,
+}
+
+/// The winning value of one key, as [`Config::value`] returns it. Formatting it with `Debug` or `Display`
+/// shows `<redacted>` for a secret key; [`Self::expose`] is the named way to read the value itself.
+#[derive(Clone, Copy)]
+pub struct ConfigValue<'a> {
+    value: &'a Value,
+    secret: bool,
+}
+
+impl<'a> ConfigValue<'a> {
+    /// The value itself, secret or not.
+    pub fn expose(&self) -> &'a Value {
+        self.value
+    }
+
+    /// The schema marks this key secret.
+    pub fn is_secret(&self) -> bool {
+        self.secret
+    }
+
+    /// Which type the value is.
+    pub fn type_of(&self) -> ValueType {
+        self.value.type_of()
+    }
+}
+
+impl fmt::Debug for ConfigValue<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.secret {
+            f.write_str(REDACTED)
+        } else {
+            fmt::Debug::fmt(self.value, f)
+        }
+    }
+}
+
+impl fmt::Display for ConfigValue<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.secret {
+            f.write_str(REDACTED)
+        } else {
+            f.write_str(&self.value.shown())
+        }
+    }
 }
 
 impl fmt::Display for Explanation {
