@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.9 — Mutation testing: the leftovers of the window and the terminal
+
+Tests only, no shipped code changed. The scroll heights of the `gui` value and proposal lists and the spacer row of the `tui` proposal
+list are now pinned by tests (6 mutants, 6 caught on a proof rerun); the mutants that no test in this build can reach (the window and
+terminal entry points, a URL backend, a language server, a double click) are named with their reasons in `docs/MUTATION.md`.
+
 ## 0.14.8 — Tests: the test scratch directories no longer collide when a process id comes round again
 
 Three executor test programs (`known_bad_exec`, `known_bad_exec_run`, `known_bad_exec_undo`) named a scratch directory by process id
