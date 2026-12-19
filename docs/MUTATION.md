@@ -285,3 +285,22 @@ root (`~/configurant-tools`), one target directory per run, `--jobs 1 --timeout-
   asks for (0640, 0750); an undo of a file under a path that is now a regular file fails with an I/O error instead of reporting the file
   gone. Proof rerun on Linux with a pattern that matched 3 mutants (the two and one more): 3 caught. CI runs the file on Linux and macOS.
 
+## Workspace members, PR 9 (2026-12-19: the start-up helpers moved into a public `launch` module)
+
+`write`, `endpoint_answers` and the PersistAnt module built from the flags moved out of the `tui` and `gui` `main.rs` files into
+`configurant_tui::launch` and `configurant_gui::launch` (a pure move, in its own commit: the existing tests passed unchanged before
+any test was added). The `main.rs` mutants they carried (`tui` 72:5, 125:8, 125:35, 125:38; `gui` 74:5, 125:9, 193:8, 193:35, 193:38)
+are now mutants of `launch.rs`, which `tests/mutation_pass_launch.rs` in each crate pins: a new file is written without a backup, an
+existing file is saved to `<file>.bak` first and a taken backup refuses the write, text that does not parse writes nothing; an
+`--endpoint` without `=`, for a backend this build does not offer, or with an answer the backend refuses (never echoed) is an error, a
+good answer is kept, a bad one after a good one is still refused; needs that ask for something (required or only an order) are applied
+to the module and an empty `Needs` leaves it permissive.
+
+Proof runs, `--jobs 1`, one target directory per run, `--timeout-multiplier 3`, on the whole of `launch.rs` of each crate: 10 mutants
+each, 5 caught and 5 timed out. The five are the replacements of the whole of `endpoint_answers`: the full package run reaches the binary
+tests that give `--endpoint` a bad answer, and with the check removed the binary starts its real screen and waits, so the run stops at the
+timeout. Rerun of those five with only the launch tests (`-- --test mutation_pass_launch`, which fail at once): 5 of 5 caught in each crate.
+
+Not killed, still in `main.rs`: `gui` `main.rs` 253:13 (the `renderer` field of `eframe::NativeOptions`: only a window reads it), and
+the loops and the screen set-up of both binaries.
+
