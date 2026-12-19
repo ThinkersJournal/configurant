@@ -162,8 +162,11 @@ The earlier timeouts, by contrast, are infinite loops in the mutant: `web` `guar
   same in a test terminal of the sizes used.
 - `tui` `main.rs` 72:5, 125:8, 125:35, 125:38 and `gui` `main.rs` 74:5, 125:9, 193:8, 193:35, 193:38, 253:13 (the write, the needs
   check, the window's `ui`, the native-options `renderer`): these run only once a terminal or window is open.
-- `gui` `lib.rs` 354:32: the guard behind the `Edit` button, which is disabled for a secret, so the guard cannot be reached through
-  the window; the disabled button is tested.
+- `gui` `lib.rs` 354:32 (`!f.editable` to `f.editable`, the secret guard in `BeginEdit`): the Edit button is disabled for a secret, so only a
+  double click on the row reaches it. Three tries to make `egui_kittest` (0.38) deliver a double click, each with raw `egui` events sent by
+  `Harness::event` to the centre of the row after a single click had selected it: (1) `PointerMoved`, then two `PointerButton` press and release
+  pairs, all in one frame; (2) the same with a `step()` after each pair; (3) the same with a `step()` after `PointerMoved` too. None made the
+  message "comes only from its environment variable" appear, so no test here reaches it. A way to send a double click would also let 608:70 be tested.
 - `gui` `lib.rs` 608:70 (the selected row's highlight): the harness here gives no selected-state check on a row. 318:37, 639:16, 675:9
   and 780:27 were left in PR 2 and are killed in PR 3 (below).
 

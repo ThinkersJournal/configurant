@@ -157,11 +157,11 @@ checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 
 [[package]]
 name = "android-activity"
-version = "0.6.1"
+version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0f2a1bb052857d5dd49572219344a7332b31b76405648eabac5bc68978251bcd"
+checksum = "39293b3bf2f082f97795562c97b34b3b0838d487ca06675fbb6756db721ffbaa"
 dependencies = [
- "android-properties",
+ "android_system_properties",
  "bitflags 2.13.2",
  "cc",
  "jni",
@@ -173,12 +173,6 @@ dependencies = [
  "num_enum",
  "thiserror 2.0.21",
 ]
-
-[[package]]
-name = "android-properties"
-version = "0.2.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc7eb209b1518d6bb87b283c20095f5228ecda460da70b44f0802523dea6da04"
 
 [[package]]
 name = "android_system_properties"
@@ -357,9 +351,9 @@ dependencies = [
 
 [[package]]
 name = "async-io"
-version = "2.6.0"
+version = "2.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "456b8a8feb6f42d237746d4b3e9a178494627745c3c56c6ea55d92ba50d026fc"
+checksum = "a2e652d45e3db18e801f4895dee115f87caeffee0b3b991606756c2c8a950087"
 dependencies = [
  "autocfg",
  "cfg-if",
@@ -370,7 +364,7 @@ dependencies = [
  "polling",
  "rustix 1.1.6",
  "slab",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -583,9 +577,9 @@ dependencies = [
 
 [[package]]
 name = "block-buffer"
-version = "0.12.2"
+version = "0.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b0f73270c90b44a606fe795a9343b4dcdde2ba004e100a2657480afc6c70dfd7"
+checksum = "43e7eabd7bc4da18c621ff9b7b3c6709f373bc4894616cdc37a72d4cf98b5e88"
 dependencies = [
  "hybrid-array",
 ]
@@ -693,9 +687,9 @@ dependencies = [
 
 [[package]]
 name = "capant"
-version = "0.1.27"
+version = "0.1.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f33a097c5cf933fdd7560c5afaa2e3ab6843322ed09ac4ea086fd2030cd5364c"
+checksum = "2750579f8cf8a3e3318912589fd1a753ca5150fed364e84bcc83d68e681f9376"
 
 [[package]]
 name = "castaway"
@@ -708,9 +702,9 @@ dependencies = [
 
 [[package]]
 name = "cc"
-version = "1.14.0"
+version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9"
+checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
 dependencies = [
  "find-msvc-tools",
  "jobserver",
@@ -769,7 +763,7 @@ version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c"
 dependencies = [
- "block-buffer 0.12.2",
+ "block-buffer 0.12.3",
  "crypto-common 0.2.2",
  "inout",
 ]
@@ -1239,7 +1233,7 @@ version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"
 dependencies = [
- "block-buffer 0.12.2",
+ "block-buffer 0.12.3",
  "const-oid",
  "crypto-common 0.2.2",
  "ctutils",
@@ -2129,9 +2123,9 @@ dependencies = [
 
 [[package]]
 name = "httpant"
-version = "0.10.2"
+version = "0.10.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "70d8467d24f967987b0a377920aae407ca96dc1b0cce37cd35caa6611f0b7ca8"
+checksum = "349957a804e2101c076eb16e7e8e6f7f422fd21cfd154faa4ee135a7c650c99a"
 dependencies = [
  "httpant-client",
  "httpant-core",
@@ -2140,9 +2134,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-client"
-version = "0.10.2"
+version = "0.10.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f77700cad5869b568f60f97f6d157704caed901a510a25dcd44c2fcf464adcd6"
+checksum = "29f68752fe1dcdbff9afa6c00d539116c6383a2dedbf28a90fa3ea41c3b5e831"
 dependencies = [
  "bytes",
  "http-body",
@@ -2155,9 +2149,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-core"
-version = "0.10.2"
+version = "0.10.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "22e42ce7562ac70bb85dd345b8ddb398cda334019074a98e8901f0168efb7f94"
+checksum = "9d97478e461d15cfe13752f5830bcee1564422e499dee3e58cff396c992650d6"
 dependencies = [
  "bytes",
  "http",
@@ -2172,9 +2166,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-server"
-version = "0.10.2"
+version = "0.10.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7e02ad500c25843d55416222618abdf3674ddb1422c17b529799da0ca4e59ff9"
+checksum = "cfd7dcbefc713d62c38936a7685094d1752d633f5c3e07b9a8aba8e4834bb54d"
 dependencies = [
  "http-body",
  "httpant-core",
@@ -2625,9 +2619,9 @@ dependencies = [
 
 [[package]]
 name = "kurbo"
-version = "0.13.1"
+version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b60dfc32f652b926df6192e55525b16d186c69d47876c3ead4da5cc9f8450e2"
+checksum = "d81955189231c3ba88324091588384f55ff31b2b651958892675a852cc0237ed"
 dependencies = [
  "arrayvec",
  "euclid",
@@ -2746,9 +2740,9 @@ dependencies = [
 
 [[package]]
 name = "lsp-bridge"
-version = "0.4.4"
+version = "0.4.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4719e146e9852c140b9a7f654653f6be0c455a6ddd8dab05c266dd2abcfc2657"
+checksum = "203557f2bb6f0ed1f1bd8d8a77b60174a151b965912ce221eaefa5b4404abce3"
 dependencies = [
  "async-trait",
  "dashmap",
@@ -3594,9 +3588,9 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "persistant"
-version = "0.30.20"
+version = "0.30.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c0f3d58a855bac62a27835df120f29a12dd99b4cefa55233c37851b61b98b4b7"
+checksum = "9af7de724645c17923e98594868602374c56ade7a210189664fb611bb5a8165e"
 dependencies = [
  "futures-util",
  "opendal",
@@ -3612,18 +3606,18 @@ dependencies = [
 
 [[package]]
 name = "persistant-blob"
-version = "0.30.20"
+version = "0.30.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b247d75c99adc7fc008c1af1a7c15d2bdccbe20aba781f19d47ebe2b2eaca5b"
+checksum = "5d5365e574e514a64589e33602524c0d9391a69c7d72d15c176d02b463c4736b"
 dependencies = [
  "persistant-core",
 ]
 
 [[package]]
 name = "persistant-core"
-version = "0.30.20"
+version = "0.30.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b67b216b186bf2774238a830a3384523b8000c74c724d10235e82090445b147c"
+checksum = "fc20e37d3db4705395def26c33391d299699c5f31bab170f135177c446bf221a"
 dependencies = [
  "capant",
  "windows-sys 0.101.0",
@@ -3631,9 +3625,9 @@ dependencies = [
 
 [[package]]
 name = "persistant-kv"
-version = "0.30.20"
+version = "0.30.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7882ba7b144706f06dfaf52c1b305f5d6b2590915c7e968c143d2009bfa989cf"
+checksum = "f79e7c99765944a6961804fa2d1844faa652728412b58975a7e6762bfe60039e"
 dependencies = [
  "persistant-blob",
  "persistant-core",
@@ -3644,9 +3638,9 @@ dependencies = [
 
 [[package]]
 name = "persistant-opendal"
-version = "0.30.20"
+version = "0.30.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c1c75a0f8efdddab38bc4bc1b69f9ba2f8b0fe171aa5fba0319866d9a818a9b0"
+checksum = "d4e6b0632cad2a0fcd2ae65c80aa83ff8c284f629ecec650ddd878e587e5a7e2"
 dependencies = [
  "futures-util",
  "opendal",
@@ -3657,9 +3651,9 @@ dependencies = [
 
 [[package]]
 name = "persistant-relational"
-version = "0.30.20"
+version = "0.30.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2314e833943b12123503f63806d368835fe32bcb7e586045759f1f80b638b61b"
+checksum = "ee0ee7f40f79eac46c2044b910351b33ef757ae75425ce6992e128f278b853f4"
 dependencies = [
  "persistant-core",
 ]
@@ -4424,9 +4418,9 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "secretant"
-version = "0.2.6"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b0a4de7a7b4347cf0642dd98c784de63215bf23a43650ed9d214daa67efd185f"
+checksum = "eaaf3b5c647536be57f351e0332074970cd9e6af990390506f5d18cacad10079"
 dependencies = [
  "argon2",
  "chacha20poly1305",
@@ -4436,7 +4430,7 @@ dependencies = [
  "rpassword",
  "serde",
  "serde_json",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
  "zeroize",
 ]
 

@@ -27,7 +27,7 @@ test-support = []
 [dependencies]
 clap = { version = "4.6.7", features = ["derive"] }
 configurant = { version = "0.14.12", path = "../.." }
-lsp-bridge = "0.4.4"
+lsp-bridge = "0.4.6"
 lsp-types = "0.97"
 thiserror = "2.0.21"
 tokio = { version = "1.54.1", default-features = false, features = ["rt", "rt-multi-thread", "time"] }
