@@ -109,3 +109,18 @@ A new Sonnet subagent with only the README at origin/main ba37abc; same harness 
   unexpected argument); that `keys` takes the schema and then the source directory.
 - **Left as is:** the error output is Rust's `Debug` form and each variant is explained in the guide; `--to` of `migrate` is in
   `--help`; modules, the plan and transfer, and the GUI and TUI are reference material the README names.
+
+## Sixth trial, 2026-12-19 (README at 0.14.8, crates.io 0.14.8)
+
+- **Who:** a new Sonnet subagent given only `README.md` of 0.14.8 (the file at tag `v0.14.8`); it used `cargo add configurant@0.14.8` and
+  `cargo install configurant@0.14.8`, a registry dependency only. Same harness limit as above. Read before it ran: crates.io
+  `max_version` 0.14.8, the tag `v0.14.8` on `origin` (the commit `origin/main` was at), docs.rs `doc_status` true for 0.14.8.
+- **Result:** the quickstart, the "In your own project" program (default 8000, file 9000, environment 9500, `--port 9100` and
+  `--port=9100` winning), `explain`, `check`, `describe`, `migrate` (with and without `--write`), `json-schema`, `project` (env, wrangler,
+  compose) and `keys` (a typo caught, with a suggestion) all worked as written. A secret set in the environment, a file or a flag was
+  never printed (`explain`, `Debug`, errors, the project outputs, the files).
+- **Fixed in the README:** it did not say that `explain` without `--file` has no file layer in its answer.
+- **Left as is:** the fields of a value (`source`, `provider`, `privileged`, `restart`) are listed, and the guide explains the ones a
+  newcomer meets; an unknown flag to `explain` exits 2 with a message (the agent read no exit code; checked: 2, and a suggestion
+  where a near key exists, none for a secret key); a wrong-typed value of a non-secret key is echoed in the error by design.
+
