@@ -345,3 +345,8 @@ fn fetch_within(
         Err(mpsc::RecvTimeoutError::Disconnected) => Err(SourceFailure::Unreachable),
     }
 }
+
+// Compile-checks the README's snippets (`cargo test --doc`).
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

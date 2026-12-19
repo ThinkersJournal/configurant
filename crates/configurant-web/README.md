@@ -34,7 +34,7 @@ type = "int"
 default = 8080
 description = "listen port"
 "#).unwrap();
-        let config = Loader::new(&schema).build().unwrap();
+        let config = Loader::new(&schema).env(std::env::vars().collect()).build().unwrap();
         Setup { config, modules: None, needs: Needs::default(), file: "demo.toml".into() }
     })
     .await?;
@@ -46,10 +46,12 @@ description = "listen port"
 }
 ```
 
-Run it, open the address it prints, answer, review, confirm: `demo.toml` now holds `port = ...`.
+Run it, open the address it prints, answer, review, confirm: `demo.toml` now holds `port = ...`, and the program ends after the file is written.
+`.env(...)` is what feeds a `secret` value from its environment variable: add a value with `secret = true` and `env = "APP_DB_PASSWORD"` to the
+schema (the ConfigurAnt README has the format) and the page lists it as read-only, never showing it.
 `file` is relative to the directory the program runs in. If the file already exists its old text is saved as `demo.toml.bak` first (a new file has nothing to back up).
 
-A ready-made program is in the package: `cargo run --example web_wizard -- examples/demo.schema.toml --file demo.toml`
+A ready-made program and schema are in the package : `cargo run --example web_wizard -- examples/demo.schema.toml --file demo.toml`
 (or your own schema in place of the demo one).
 
 Your program prints the launch address; this crate never opens a browser. The address works once: the first visit swaps its token for a

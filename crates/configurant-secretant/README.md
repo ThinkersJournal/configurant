@@ -5,6 +5,24 @@ secret source. A schema value marked `secret = true` may say `source = "secretan
 from a SecretAnt store when the configuration loads and hands it to `Loader::resolved` (through `Resolved::into_loader`), where it is checked and
 redacted like any secret. The environment still overrides it. Design: `docs/SECRET-SOURCES.md`.
 
+Add only this crate and its siblings (`cargo add configurant configurant-secrets configurant-secretant`): it brings the `secretant` version
+it was built against, and the `ReadConfig` and `ReadUnlock` below are that version's types, so a second, different `secretant` in your own
+`Cargo.toml` gives a type mismatch (`cargo tree -d` shows it). To use the types by name, depend on the same version
+`cargo tree -i secretant` reports. A store is made with the `secretant` crate (its command line, `secretant init` then `secretant put NAME`,
+or `FileStore` in code); see its README. The schema side is one value:
+
+```toml
+[[value]]
+key = "api.token"
+type = "string"
+secret = true
+source = "secretant:API_TOKEN"
+description = "the API token"
+```
+
+with the rest of the schema as in the ConfigurAnt README. If any one name a schema asks for is missing, `resolve` fails as a whole, listing each
+(`NotFound` for the missing name).
+
 ```rust,no_run
 # use std::{collections::BTreeMap, path::PathBuf, time::Duration};
 # use configurant::{Loader, Schema};

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.15 — Documentation: the READMEs of the six member crates, after a fresh-eyes trial of each
+
+`configurant-gui`, `-tui`, `-scan`, `-secrets`, `-secretant` and `-web` each had a fresh-eyes trial (a reader given only the README and the registry crate). They now show a small schema with a secret and the variable it comes from, `-secrets` has a complete program, `-scan` lists what each language needs and what `--accept` and `--write` do, `-secretant` says which `secretant` to use, `-tui` says it needs a terminal, and `-web` shows how a secret reaches the page. The `-secrets` and `-web` snippets are now compile-checked. Documentation only; no behaviour changed.
+
 ## 0.14.14 — Tests: transfer --prefer at the binary, the public items no test named; floors raised
 
 Tests and floors only, no shipped code changed. `configurant transfer --prefer` is driven through the binary (a met preference, an unmet one that never stops the copy, several, a malformed one refused by name, and a preference is not a requirement). `ValueDef::section_title`, `Value::type_of`, `Value::from_toml` and `TransferJob::run_with_progress` have tests that name them. The minimums of `tokio` (1.54.2), `clap` (4.6.10), `toml` (1.2.3) and `redactant` (0.1.21) are raised to the latest releases.

@@ -4,6 +4,34 @@ Graphical front end for [ConfigurAnt](https://github.com/ThinkersJournal/configu
 
     configurant-gui <schema.toml> --file <config.toml>
 
+A schema is a TOML file. A small one, with a secret that comes only from its environment variable:
+
+```toml
+[project]
+name = "demo"
+version = "1"
+summary = "demo"
+schema_version = 1
+
+[[value]]
+key = "server.port"
+type = "int"
+default = 8080
+description = "listen port"
+
+[[value]]
+key = "db.password"
+type = "string"
+secret = true
+env = "APP_DB_PASSWORD"
+description = "the database password"
+```
+
+`type` is one of `string`, `int`, `float`, `bool`, `path`, `enum`, `list`; `env` names the variable the value comes from. The ConfigurAnt
+README (the `configurant` crate) shows the rest of the format.
+
+It opens a window and prints nothing while it is open; `--file` names the file it will write (it need not exist yet).
+
 Click a value (or Tab to it) and press Edit; Enter in the box stages the value, and a bad value stays in the box
 with its error. Review and confirm shows every change; "Write the file" saves `<file>.bak` and then the file.
 Nothing is written without that confirmation. A value marked `secret` cannot be edited here: it comes only
