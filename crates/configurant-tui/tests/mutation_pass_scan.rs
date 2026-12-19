@@ -180,3 +180,27 @@ fn the_scanning_screen_shows_a_spinner_that_turns_with_the_ticks() {
     }
     assert_eq!(at(&app), first, "four ticks turn it all the way round");
 }
+
+#[test]
+fn a_blank_line_separates_the_proposal_header_from_the_list() {
+    // Mutation pass 2026-12-18: `tui` `lib.rs` 780:59 (`header.len() + 1` to `* 1`) took the spacer row away.
+    let config = config();
+    let mut app = with_scan(&config, SCHEMA);
+    press(&mut app, KeyCode::Char('a'));
+    app.scanned(Ok(found("spacer")));
+    let s = screen(&app);
+    let rows: Vec<&str> = s.lines().collect();
+    let title = rows
+        .iter()
+        .position(|r| r.contains("proposed entries"))
+        .expect("the list is drawn");
+    assert!(title >= 2, "the header sits above the list");
+    let above = rows[title - 1].trim_matches(|c: char| c == '"' || c == ' ');
+    assert!(above.is_empty(), "the row above the list is blank");
+    assert!(
+        !rows[title - 2]
+            .trim_matches(|c: char| c == '"' || c == ' ')
+            .is_empty(),
+        "and the header is the row before that"
+    );
+}
