@@ -107,6 +107,7 @@ fn a_toml_value_converts_to_the_type_asked_for_or_names_the_type_it_found() {
 }
 
 use configurant::config::{ExplainLine, ORDER_WITH_SOURCES};
+#[cfg(feature = "logging")]
 use configurant::modules::logging::Level;
 use configurant::{Layer, Loader, Origin};
 use std::collections::BTreeMap;
@@ -134,6 +135,7 @@ fn the_only_schema_version_this_release_reads_is_one() {
     assert!(Schema::parse(&two).is_err(), "version 2 is refused");
 }
 
+#[cfg(feature = "logging")]
 #[test]
 fn every_logging_level_is_listed_least_verbose_first() {
     assert_eq!(Level::ALL.len(), 6);
