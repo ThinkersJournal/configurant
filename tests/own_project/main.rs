@@ -20,9 +20,10 @@ fn own_project() -> Result<(), Box<dyn std::error::Error>> {
     let config = loader.build()?;
     let port: i64 = config.get("server.port")?;
     let token: String = config.get("api.token")?; // an error if API_TOKEN is not set
+    let shown = config.value("api.token"); // a `ConfigValue`: `Debug` and `Display` show `<redacted>` for a secret; `.expose()` gives the `Value`
     println!("{}", config.explain("server.port")?); // every layer, and which one won
     // README end
-    let _ = (port, token);
+    let _ = (port, token, shown);
     Ok(())
 }
 
