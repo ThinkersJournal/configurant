@@ -136,7 +136,7 @@ read more). A secret canary (`hunter2-canary`) was put where each could read it 
 | `configurant-gui` | no | no (weak: could not see the window) | drive the window; about 8 tries to learn the schema format |
 | `configurant-tui` | no | no | drive the keys (no pty), so edit, review and write paths were not tried |
 | `configurant-scan` | no | no | run Python and TypeScript (servers not installed) |
-| `configurant-secrets` | no | no (see the changelog entry for `Config::value`) | none |
+| `configurant-secrets` | **yes** (the example compiled and ran; `file:db_password` reached the program, a missing file was `NotFound`, an empty one `Empty`; no secret appeared in any output; the Unix permission check was not tried, the machine being Windows) | did not name `config.value` and its `ConfigValue`; did not say that a name with a path in it is refused by `resolve` as `BadReference`, or that the errors implement `Display` |
 | `configurant-secretant` | no | no | none |
 | `configurant-web` | yes, with effort | no | none |
 
@@ -167,9 +167,9 @@ true, read 2026-12-19 17:07Z), including `configurant-gui` and `configurant-tui`
 
 | Crate | State at the time of writing | Gaps found by reading the README against the 0.15.0 source |
 |---|---|---|
-| `configurant` (root) | not completed: no build slot for about 60 minutes | does not say what `config.value(key)` returns; the `explain` example's `DEMO_PORT` is the example schema's own variable, and the page did not say so |
-| `configurant-secrets` | not completed: no build slot for about 100 minutes | does not name `config.value` and its `ConfigValue`; does not say which failure kind a name with a path in it gives, or that the errors implement `Display` |
-| `configurant-web` | not completed: no build slot for about 65 minutes | refers to the ConfigurAnt README for the schema format without a link; does not say how to read the session path from the redirect or which events the JSON API accepts |
+| `configurant` (root) | **yes** (a second agent, once the queue had room: installed, ran the four-setting program with layering default < file < environment < command line, `explain`, `check`, `describe`, `migrate`, `json-schema`, `project` in three formats and `keys`; everything behaved as written; no secret appeared in any output or file) | did not say what `config.value(key)` returns; the `explain` example's `DEMO_PORT` is the example schema's own variable, and the page did not say so |
+| `configurant-secrets` | **yes** (the example compiled and ran; `file:db_password` reached the program, a missing file was `NotFound`, an empty one `Empty`; no secret appeared in any output; the Unix permission check was not tried, the machine being Windows) | did not name `config.value` and its `ConfigValue`; did not say that a name with a path in it is refused by `resolve` as `BadReference`, or that the errors implement `Display` |
+| `configurant-web` | **yes, mostly** (a second agent after a 14-minute slot wait: built, started on 127.0.0.1, the launch address redirected to a session path, a `set` event changed the port, two `next` events reached the review, `confirm` wrote the file and the program ended; the secret showed as `<redacted>` with no input box; no secret appeared in any response or file, with no positive control for that search) | schema format referred to without a link; the event names and that `next` is sent once per step; that a `curl` POST needs an `Origin` header; that the written file gets a `config_version` line |
 | `configurant-gui` | **yes, with gaps** (installed, the sample schema loaded, the window opened and printed nothing, a bad schema and a missing file each gave one clear line and exit 2; no secret appeared in anything it printed or in any file; the window was not clicked, so edit, confirm and write were not tried) | gave no install command, did not say `--file` is required, how to close the window, or the exit code |
 | `configurant-scan` | **yes** (installed, ran, accepted, wrote; about 40 minutes of the install were queue time); no secret appeared in any output or written file; the Python and TypeScript scans were not run | did not say which default forms are found, so a named-constant or `unwrap_or_default()` default silently gave none, and a `string` type for a port |
 | `configurant-tui` | **yes, with caveats** (installed after a long queue wait; drew `server.port 8080` and `db.password <redacted>`; no secret appeared in any output or file it made; no tty, so no keys, review or write) | did not say `--file` is required, how to quit, or which `[project]` fields are required (the error named the field, not its table) |
@@ -177,9 +177,9 @@ true, read 2026-12-19 17:07Z), including `configurant-gui` and `configurant-tui`
 
 - **Fixed in the READMEs (this PR):** root: one line showing `config.value("api.token")` and what it returns, and a note that the `explain`
   example uses the example schema's variable and key. `secrets`: `config.get` returns a plain `String`, `config.value` returns a `ConfigValue` that shows
-  `<redacted>` under `Debug` and `Display`; `SourceFailure` and `ResolveErrors` implement `Display`; `FileSource` answers `Denied` for a name that is not
-  bare, `NotFound` for a missing file and `Invalid` for text that is too large or not UTF-8. `gui`: the install command, that `--file` is required, how to quit and the exit code. `secretant`: a compile-checked example that makes a store with a passphrase, resolves, builds and reads the value back. `tui`: the install command, that `--file` is required, how to quit, and the required `[project]` fields. `scan`: which default forms are found and that the type follows the literal. `web`: the schema format in one sentence with a link, how
-  `curl -si` on the launch address shows the session path, and the six events.
+  `<redacted>` under `Debug` and `Display`; `SourceFailure` and `ResolveErrors` implement `Display`; `resolve` refuses a name that is not bare as
+  `BadReference`, a missing file is `NotFound` and text that is too large or not UTF-8 is `Invalid`. `gui`: the install command, that `--file` is required, how to quit and the exit code. `secretant`: a compile-checked example that makes a store with a passphrase, resolves, builds and reads the value back. `tui`: the install command, that `--file` is required, how to quit, and the required `[project]` fields. `scan`: which default forms are found and that the type follows the literal. `web`: the schema format in one sentence with a link, how
+  `curl -si` on the launch address shows the session path, the six events, that `next` is sent once per step, the `Origin` header a `curl` POST needs and the `config_version` line.
 - **Earlier gaps (the 2026-12-19 trial above):** whether the `gui`, `tui`, `scan`, `secrets`, `secretant` and `web` fixes closed them is not
   known until a trial compiles and runs; the README text for each was re-read and now matches the code.
-- **Not tried:** everything that needs a build; a repeat when the queue has room.
+- **Not tried:** the window and keys of `gui` and `tui`; the Python and TypeScript scans.

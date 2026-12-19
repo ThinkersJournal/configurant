@@ -6,4 +6,4 @@ example schema's own variable. The `configurant-gui` and `configurant-tui` READM
 under `Debug` and `Display`, that the failure types implement `Display`, and which kind a name with a path in it gives. The `configurant-secretant` README has a
 compile-checked example that makes a store with a passphrase, resolves, builds and reads the value back. The `configurant-web` README links the schema format and
 says how the redirect shows the session path and which events the JSON API takes. `docs/FRESH-EYES-TRIAL.md` records the 0.15.0 re-trial: scan yes, tui yes with
-caveats, gui yes with gaps, secretant no, and root, secrets and web not completed because they never got a build slot. Docs only; no source change; the doc tests for secrets, web and secretant pass.
+caveats, gui yes with gaps, secretant no, root, secrets and web yes (web mostly). Docs only; no source change; the doc tests for secrets, web and secretant pass.

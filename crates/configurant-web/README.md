@@ -58,7 +58,7 @@ Your program prints the launch address; this crate never opens a browser. The ad
 session path (`/s/<random>/`) the browser is redirected to; there is no cookie, so no other local server can receive the session. A request outside that path, with another `Host`, or a post from another origin is refused. The session address stays in the browser history for the run (design note, "Known limit").
 
 Your own page instead: `GET /s/<session>/api/view` and `POST /s/<session>/api/event` (the session segment is in the `Location` header of the launch address's redirect: `curl -si <launch address>` shows it; the library's `Event` as `application/json`, for example
-`{"event":"set","key":"port","text":"9000"}`; the events are `set` (`key`, `text`), `unset` (`key`), `next`, `back`, `goto` (`step`) and `confirm`: `confirm` is the review step's yes) go through the same checks and the same wizard as the pages. A refused event is
+`{"event":"set","key":"port","text":"9000"}`; the events are `set` (`key`, `text`), `unset` (`key`), `next`, `back`, `goto` (`step`) and `confirm`: `confirm` is the review step's yes; send `next` once per step to reach the review first). A `POST` from `curl` must carry the header `Origin: http://127.0.0.1:<port>` (the launch address's host and port) or it is refused. The file that is written also carries a `config_version` line go through the same checks and the same wizard as the pages. A refused event is
 `422` with the library's message; a body that is not an event is `400` listing the events.
 
 Secrets: a `secret` value has no text box and never appears in a page; it comes only from its environment variable or secret source.
