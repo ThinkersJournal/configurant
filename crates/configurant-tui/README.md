@@ -32,10 +32,10 @@ description = "the database password"
 ```
 
 `type` is one of `string`, `int`, `float`, `bool`, `path`, `enum`, `list`; `env` names the variable the value comes from. The ConfigurAnt
-README (the `configurant` crate) shows the rest of the format.
+README (the `configurant` crate) shows the rest of the format. An `enum` also needs `choices = ["sqlite", "redb"]` (its `default` must be one of them); a `list` needs no extra field, and its items are separated by commas on the command line and in the environment (`\,` for a comma inside an item).
 
 It needs a real terminal: without one it draws and then waits. Other flags (`--help` lists them): `--require` and `--prefer` (a capability a
-PersistAnt backend must have, or should have, most important first), `--min-durability`, `--endpoint ID=ANSWER`.
+PersistAnt backend must have, or should have, most important first; for example `--require kv.ttl`, repeatable), `--min-durability`, `--endpoint ID=ANSWER`.
 
 Up/Down select a value, Enter edits it (Tab cycles its choices), `u` unstages, `r` reviews, and `y` in the
 review writes the file after saving `<file>.bak`. Nothing is written without that confirmation. A value marked

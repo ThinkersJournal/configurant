@@ -180,6 +180,7 @@ true, read 2026-12-19 17:07Z), including `configurant-gui` and `configurant-tui`
   `<redacted>` under `Debug` and `Display`; `SourceFailure` and `ResolveErrors` implement `Display`; `resolve` refuses a name that is not bare as
   `BadReference`, a missing file is `NotFound` and text that is too large or not UTF-8 is `Invalid`. `gui`: the install command, that `--file` is required, how to quit and the exit code. `secretant`: a compile-checked example that makes a store with a passphrase, resolves, builds and reads the value back. `tui`: the install command, that `--file` is required, how to quit, and the required `[project]` fields. `scan`: which default forms are found and that the type follows the literal. `web`: the schema format in one sentence with a link, how
   `curl -si` on the launch address shows the session path, the six events, that `next` is sent once per step, the `Origin` header a `curl` POST needs and the `config_version` line.
-- **Earlier gaps (the 2026-12-19 trial above):** whether the `gui`, `tui`, `scan`, `secrets`, `secretant` and `web` fixes closed them is not
-  known until a trial compiles and runs; the README text for each was re-read and now matches the code.
+- **Against the earlier trial:** the earlier trial said no for `gui`, `tui`, `scan`, `secrets` and `secretant` and yes with effort for `web`; this one says yes for the root,
+  `scan`, `secrets` and `web`, yes with caveats for `tui`, yes with gaps for `gui`, and no for `secretant`, whose README now has an example that runs without the OS keyring.
 - **Not tried:** the window and keys of `gui` and `tui`; the Python and TypeScript scans.
+- **Two more gaps closed after the re-trial:** the `gui` and `tui` READMEs now say what an `enum` (`choices`) and a `list` (no extra field; comma-separated, `\,` inside an item) need, and show `--require kv.ttl`. `PersistAnt` is still named without a definition in those two READMEs.

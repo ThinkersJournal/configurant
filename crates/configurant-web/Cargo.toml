@@ -13,7 +13,7 @@ categories = ["config", "web-programming::http-server"]
 [dependencies]
 configurant = { version = "0.15.1", path = "../.." }
 httpant = "0.10.8"
-getrandom = "0.4.3"
+getrandom = "0.4.4"
 serde_json = "1.0.157"
 thiserror = "2.0.21"
 tokio = { version = "1.54.2", default-features = false, features = ["rt-multi-thread", "sync", "time"] }
