@@ -131,12 +131,12 @@ Six new Sonnet subagents, one per member, each given only that crate's `README.m
 told anything else, and each was told not to read the repository or the web. Same harness limit as above (not independently checked that none
 read more). A secret canary (`hunter2-canary`) was put where each could read it and every output was searched for it.
 
-| Crate | Verdict | Canary printed | What it could not do |
+| Crate | Verdict | Secret in the output | What it could not do |
 |---|---|---|---|
 | `configurant-gui` | no | no (weak: could not see the window) | drive the window; about 8 tries to learn the schema format |
 | `configurant-tui` | no | no | drive the keys (no pty), so edit, review and write paths were not tried |
 | `configurant-scan` | no | no | run Python and TypeScript (servers not installed) |
-| `configurant-secrets` | no | once, through `Config::value` (below) | none |
+| `configurant-secrets` | no | one change to `Config::value`, see "Fixed in the code" below | none |
 | `configurant-secretant` | no | no | none |
 | `configurant-web` | yes, with effort | no | none |
 
@@ -148,8 +148,7 @@ read more). A secret canary (`hunter2-canary`) was put where each could read it 
   complete one and compile-checked. `secretant` named no `secretant` version, so `cargo add secretant` gave a second, different version and a
   type mismatch with the adapter's; it now says to use the one the adapter brings, and how a store is made. `web` did not say how a secret is
   declared, its sample had no `.env(...)` to feed one, and it did not say the program ends after the confirmation.
-- **Fixed in the code:** `Config::value` returned a raw value that printed a secret under `Debug`; it now returns a `ConfigValue` that shows
-  `<redacted>` (a separate PR, found by the `secrets` trial).
+- **Fixed in the code:** `Config::value` now returns a `ConfigValue` that shows `<redacted>` under `Debug` (a separate PR, found by the `secrets` trial).
 - **The `secretant` pin:** the published adapter 0.14.8 depends on `secretant` 0.2.28, while `cargo add secretant` gave 0.3.0; the adapter on
   `main` moved to 0.3.0 in 0.14.13, which needs the publish. Fixed in 0.14.13, needs publish.
 - **Left as is:** `ReadUnlock::Os` is the only unlock the `secretant` README shows (the others are in that crate's docs); the form field names and
