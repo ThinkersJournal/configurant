@@ -586,3 +586,40 @@ fn the_progress_line_names_the_phase_and_has_a_total_only_when_known() {
     assert!(counted.first().map(String::as_str) == Some("copying: 0 of 2 records"));
     assert!(counted.last().map(String::as_str) == Some("checking the copy: 2 of 2 records"));
 }
+
+#[cfg(feature = "persistant-blocking")]
+#[test]
+fn a_job_run_with_a_callback_reports_both_phases_on_the_calling_closure() {
+    let dir = scratch_dir("job-callback");
+    run(async {
+        let gate = ProviderNeeds::new(Vec::new(), Durability::Volatile);
+        let h = registry::open_named("fs", &Endpoint::path(&dir), &gate)
+            .await
+            .unwrap();
+        for k in ["a", "b"] {
+            h.kv().put(k, b"1".to_vec(), None).await.unwrap();
+        }
+    });
+    let job = TransferJob::new(
+        module(),
+        TransferEnd::new("fs", Endpoint::path(&dir)),
+        TransferEnd::new("memory", Endpoint::None),
+        needs(),
+        TransferOptions::default().count_first(true),
+    );
+    let mut phases: Vec<TransferPhase> = Vec::new();
+    let mut last_done = 0;
+    let report = job.run_with_progress(&mut |p| {
+        if phases.last() != Some(&p.phase) {
+            phases.push(p.phase);
+        }
+        last_done = p.done;
+    });
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(report.expect("the job finished").copied, 2);
+    assert!(
+        phases == [TransferPhase::Copy, TransferPhase::Verify],
+        "the callback saw the copy and then the read-back"
+    );
+    assert_eq!(last_done, 2);
+}

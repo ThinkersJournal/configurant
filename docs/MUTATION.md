@@ -323,3 +323,25 @@ Not killed: `lsp.rs` 135:9 (`Drop::drop` replaced by `()`, the server's shutdown
 test cannot tell the two apart without counting this machine's `rust-analyzer` processes, which other lanes also start. Named, not
 tested.
 
+## Workspace members, PR 11 (2026-12-19: transfer `--prefer`, public items)
+
+`configurant transfer --prefer` had no binary test (only `--require`). `tests/known_bad_transfer_cli.rs` cases 8 to 12 drive it: a preference
+the target has, one no backend has (the copy still completes), several, a malformed one (refused naming it, nothing copied, source unchanged),
+and a preference against a requirement (`--prefer` on an unknown capability succeeds, `--require` fails). Mutants of `main.rs` 340-359
+and `persistant.rs` 100-139 run against that file alone (`--jobs 1`): 8 mutants, 3 unviable (among them `provider_needs` replaced by
+`Ok(Default::default())`, the one function the preference goes through), 5 missed, none on the preference path: `try_list_choices`
+(103:9), `Module::name` (135:9, two) and `Module::list_choices` (139:9) belong to the form's choice list, which other test files
+cover (PR 4), and `json_schema.rs` 300:17 is PR 4's. A mutant that drops `.prefer(...)` is not generated (a method call in a chain),
+so what pins the preference is the test of the outcomes, not a mutant.
+
+Public items no test or example names. By bare name over `src/` (263 `pub fn`, `struct`, `enum`, `const`, `trait` and `type`), against `tests/`,
+`examples/`, `crates/*/tests`, the README and `docs/`: 28 are named nowhere. `tests/public_items.rs` now names and checks `ORDER_WITH_SOURCES`,
+`SCHEMA_VERSION` (and that version 2 is refused), `Level::ALL` (six levels, rising) and `ExplainLine` (an explain chain lists the default and the
+environment, the environment winning), and the audit's four named functions: `ValueDef::section_title`, `Value::type_of`, `Value::from_toml`, and
+`TransferJob::run_with_progress` (in `known_bad_transfer.rs`). `NOT_COPIED` is checked through its text in the transfer report ("leases").
+The other 23 are types that tests reach only through a value an API returns, reading its fields without writing the type's name, so the grep
+cannot see them and nothing is left to test by name: `FromValue`, `Field`, `Change`, `EditError`, `StepDescription`, `KeyCheckError`,
+`ModuleError`, `Var`, `HostSupplied`, `Migration`, `Op`, `TableDef`, `MapDef`, `When`, `ChoiceView`, `ChangeView`, `ActionView`, `ReviewView`,
+`SectionView`, `FileOnlyView`, `Refusal`, `StepView`, `StepReport`. This is weak evidence either way (a name in a test is not coverage): the
+mutation passes of PR 2 to PR 9 are the coverage evidence for their code.
+

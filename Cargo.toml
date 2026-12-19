@@ -32,16 +32,16 @@ persistant-blocking = ["persistant", "dep:tokio"]
 
 [dependencies]
 persistant = { version = "0.30.21", optional = true, default-features = false, features = ["registry"] }
-tokio = { version = "1.54.1", optional = true, default-features = false, features = ["rt"] }
-clap = { version = "4.6.7", features = ["derive"] }
+tokio = { version = "1.54.2", optional = true, default-features = false, features = ["rt"] }
+clap = { version = "4.6.10", features = ["derive"] }
 serde = { version = "1.0.230", features = ["derive"] }
 sha2 = "0.11"
 thiserror = "2.0.21"
-toml = "1.1.8"
-redactant = "0.1.2"
+toml = "1.2.3"
+redactant = "0.1.21"
 toml_edit = "0.25.22"
 
 [dev-dependencies]
 serde_json = "1.0.157"
 tempfile = "3.27.0"
-tokio = { version = "1.54.1", default-features = false, features = ["rt"] }
+tokio = { version = "1.54.2", default-features = false, features = ["rt"] }
