@@ -229,12 +229,12 @@ default, the control-character escape (`tests/mutation_pass_root_json_schema.rs`
 ### Not killed, named with the reason
 
 - `exec/run.rs` 437:23 (the `NotFound` guard forced `true`, in `remove`): needs a metadata error that is not `NotFound`, which this host
-  does not give for a path inside a root it made.
+  does not give for a path inside a root it made. Handled in PR 6, run on Linux.
 - `exec/run.rs` 555:30 (the symlink guard in a file step): a symlink needs a privilege here; `known_bad_exec_run.rs` has the symlink test
-  and CI runs it on Linux and macOS.
+  and CI runs it on Linux and macOS. Handled in PR 6, run on Linux.
 - `exec/run.rs` 638:9 (`implicit_verify` returns `Ok`): it reads back the bytes the step just wrote; no test can change them in between.
 - `exec/run.rs` 697:5 and 701:39 (`set_mode`, three mutants): `#[cfg(unix)]`; this host is Windows. The owner-only secret file test runs
-  in CI on Linux.
+  in CI on Linux. Handled in PR 6, run on Linux.
 - `wizard.rs` 288:86 (`<` to `<=` in the step list): equivalent. The one index where they differ, `i == c`, is the arm above it
   ("current").
 - `value.rs` 217:30 (`-` to `/` when stripping the quotes of a `Debug` form): the form gains the closing quote, which every message
@@ -272,4 +272,16 @@ Proof reruns, `--jobs 1`, one target directory per run, `--timeout-multiplier 3`
   would change shipped code, so they wait on a decision.
 - `scan` `lsp.rs` 124:54, 124:65, 135:9 (the grace period and the shutdown of a language server): they need a running server.
   `rust.rs` 172:55 and `main.rs` 77:23: equivalent (above). `rust.rs` 157:16 and `lsp.rs` 124:32: timeouts (above).
+
+## Workspace members, PR 6 (2026-12-19: the unix-only mutants, run on Linux)
+
+The mutants a Windows host cannot reach were run on Linux: WSL Ubuntu-24.04 on the same laptop, `cargo-mutants` installed under its own
+root (`~/configurant-tools`), one target directory per run, `--jobs 1 --timeout-multiplier 3`, from the checkout at `9d3a932`.
+
+- `configurant-secrets` `src/file.rs` (the whole file, the `#[cfg(unix)]` mode code included): 39 mutants, 35 caught, 4 unviable,
+  0 missed. The baseline passes on Linux. No test was needed.
+- `configurant` `src/exec/run.rs` 437:23, 555:30, 697:5 and 701:39 (7 mutants): 5 caught by the existing tests; 2 survived (437:23
+  and 697:5) and are now killed by `tests/mutation_pass_unix.rs` (`#![cfg(unix)]`): a file and a directory get exactly the mode the step
+  asks for (0640, 0750); an undo of a file under a path that is now a regular file fails with an I/O error instead of reporting the file
+  gone. Proof rerun on Linux with a pattern that matched 3 mutants (the two and one more): 3 caught. CI runs the file on Linux and macOS.
 

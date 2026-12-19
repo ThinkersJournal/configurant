@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.10 — Mutation testing: the unix-only mutants run on Linux
+
+Tests and docs only, no shipped code changed. The mutants a Windows host cannot reach were run on Linux: the whole of `configurant-secrets`
+`file.rs` has no survivor (39 mutants, 35 caught, 4 unviable), and the two survivors in `exec/run.rs` (the mode a step asks for, an undo
+that cannot look at its path) are killed by `tests/mutation_pass_unix.rs`. The README says what `explain` shows without `--file`, and
+`docs/FRESH-EYES-TRIAL.md` records the sixth trial (0.14.8 from crates.io).
+
 ## 0.14.9 — Mutation testing: the leftovers of the window and the terminal
 
 Tests only, no shipped code changed. The scroll heights of the `gui` value and proposal lists and the spacer row of the `tui` proposal

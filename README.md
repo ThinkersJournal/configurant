@@ -112,7 +112,7 @@ configurant describe examples/configurant.toml
 configurant migrate examples/configurant.toml app.toml --from 1   # schema first, then the config file; prints it (unchanged when the schema has no `[[migration]]` steps); --from is the version of a file with no `config_version` line; --write saves app.toml.bak first
 configurant json-schema examples/configurant.toml > configurant.schema.json   # for editors (taplo, Even Better TOML); secrets left out
 configurant project examples/configurant.toml --format wrangler   # a host's settings block (`--format env`, `wrangler` or `compose`); secrets named, never printed; reads schema defaults and `--file app.toml`, plus the process environment with `--from-env`
-DEMO_PORT=9000 configurant explain examples/configurant.toml server.port -- --port 9100   # reads this process's environment; `--file app.toml` layers a file
+DEMO_PORT=9000 configurant explain examples/configurant.toml server.port -- --port 9100   # reads this process's environment; `--file app.toml` layers a file (without it there is no file layer in the answer)
 ```
 
 ```rust
