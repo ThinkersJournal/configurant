@@ -110,7 +110,10 @@ impl<'a> Session<'a> {
     /// test that it is set.
     pub fn plain(&self, key: &str) -> Option<String> {
         let def = self.config.schema().get(key)?;
-        let v = self.staged.get(key).or_else(|| self.config.value(key))?;
+        let v = self
+            .staged
+            .get(key)
+            .or_else(|| self.config.raw_value(key))?;
         if def.secret {
             return Some(REDACTED.to_owned());
         }
@@ -142,7 +145,7 @@ impl<'a> Session<'a> {
                 editable: !d.secret,
                 choices: d.choices.clone(),
                 provider: d.provider.clone(),
-                current: self.config.value(&d.key).map(|v| shown(d.secret, v)),
+                current: self.config.raw_value(&d.key).map(|v| shown(d.secret, v)),
                 staged: self.staged.get(&d.key).map(Value::shown),
             })
             .collect()
@@ -211,7 +214,7 @@ impl<'a> Session<'a> {
         })?;
         check_value(def, &value, self.modules, &Origin::Edit)?;
         self.check_across_keys(key, &value)?;
-        if self.config.value(key) == Some(&value) {
+        if self.config.raw_value(key) == Some(&value) {
             self.staged.remove(key);
         } else {
             self.staged.insert(key.to_owned(), value);
@@ -233,7 +236,7 @@ impl<'a> Session<'a> {
             } else if let Some(v) = self.staged.get(k) {
                 Some((Origin::Edit, v))
             } else {
-                self.config.value(k).map(|v| (Origin::Default, v))
+                self.config.raw_value(k).map(|v| (Origin::Default, v))
             }
         });
         match errors
@@ -261,7 +264,7 @@ impl<'a> Session<'a> {
             let Some(new) = self.staged.get(&def.key) else {
                 continue;
             };
-            let old = self.config.value(&def.key);
+            let old = self.config.raw_value(&def.key);
             changes.push(Change {
                 key: def.key.clone(),
                 from: old.map(Value::shown),

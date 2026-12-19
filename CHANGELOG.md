@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0 — **BREAKING**: `Config::value` returns a `ConfigValue`
+
+**Breaking.** `Config::value` now returns `Option<ConfigValue>` instead of `Option<&Value>`. Read the value with `.expose()`; `.is_secret()` and `.type_of()` are there too. A `ConfigValue` shows `<redacted>` under `Debug` and `Display` for a secret key, and the value itself otherwise. `Config::get`, `rows`, `map`, `deserialize` and `explain` are unchanged. The crate's own code reads through a crate-private `raw_value`. `tests/known_bad_value_accessor.rs` was written first and failed on the previous release; it covers a secret and a plain key, the named method, an unset key, a parent key (`value("db")` is `None`: values are stored under their own keys), a table and a map (a secret in either is refused by the schema, pinned by name), and a `Vec`, map, tuple and `Option` of values. `cargo-semver-checks` 0.51.0 against 0.14.8 reports no break for this change (202 checks pass, 58 skipped): it has no lint for a changed non-unit return type, so the class rests on reading the signature.
+
 ## 0.14.15 — Documentation: the READMEs of the six member crates, after a fresh-eyes trial of each
 
 `configurant-gui`, `-tui`, `-scan`, `-secrets`, `-secretant` and `-web` each had a fresh-eyes trial (a reader given only the README and the registry crate). They now show a small schema with a secret and the variable it comes from, `-secrets` has a complete program, `-scan` lists what each language needs and what `--accept` and `--write` do, `-secretant` says which `secretant` to use, `-tui` says it needs a terminal, and `-web` shows how a secret reaches the page. The `-secrets` and `-web` snippets are now compile-checked. Documentation only; no behaviour changed.
