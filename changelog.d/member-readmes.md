@@ -1,0 +1,3 @@
+kind: Documentation: the READMEs of the six member crates, after a fresh-eyes trial of each
+---
+`configurant-gui`, `-tui`, `-scan`, `-secrets`, `-secretant` and `-web` each had a fresh-eyes trial (a reader given only the README and the registry crate). They now show a small schema with a secret and the variable it comes from, `-secrets` has a complete program, `-scan` lists what each language needs and what `--accept` and `--write` do, `-secretant` says which `secretant` to use, `-tui` says it needs a terminal, and `-web` shows how a secret reaches the page. The `-secrets` and `-web` snippets are now compile-checked. Documentation only; no behaviour changed.

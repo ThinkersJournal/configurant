@@ -124,3 +124,37 @@ A new Sonnet subagent with only the README at origin/main ba37abc; same harness 
   newcomer meets; an unknown flag to `explain` exits 2 with a message (the agent read no exit code; checked: 2, and a suggestion
   where a near key exists, none for a secret key); a wrong-typed value of a non-secret key is echoed in the error by design.
 
+## Member crates, 2026-12-19 (READMEs at 0.14.8, crates.io 0.14.8)
+
+The six trials above were of the `configurant` crate. Until now none of the member crates' own READMEs had one (pm-ants, 2026-12-19).
+Six new Sonnet subagents, one per member, each given only that crate's `README.md` (the file at tag `v0.14.8`) and crates.io 0.14.8; none was
+told anything else, and each was told not to read the repository or the web. Same harness limit as above (not independently checked that none
+read more). A secret canary (`hunter2-canary`) was put where each could read it and every output was searched for it.
+
+| Crate | Verdict | Canary printed | What it could not do |
+|---|---|---|---|
+| `configurant-gui` | no | no (weak: could not see the window) | drive the window; about 8 tries to learn the schema format |
+| `configurant-tui` | no | no | drive the keys (no pty), so edit, review and write paths were not tried |
+| `configurant-scan` | no | no | run Python and TypeScript (servers not installed) |
+| `configurant-secrets` | no | once, through `Config::value` (below) | none |
+| `configurant-secretant` | no | no | none |
+| `configurant-web` | yes, with effort | no | none |
+
+- **Fixed in the READMEs (this PR):** every one lacked what a stranger needs first. `gui`, `tui` and `scan` gave no schema format, so each
+  agent worked it out from error messages; they now show a small schema with a secret and the variable it comes from. `tui` did not say it needs
+  a real terminal (without one it draws and waits) or list `--require`, `--prefer`, `--min-durability` and `--endpoint`. `scan` did not say a
+  Rust scan needs a `Cargo.toml` (without one the run is slow and partial), that each language's server must be installed, that `--accept` alone
+  prints and changes nothing, or that `--write` refuses an existing `.bak`. `secrets` had a four-line snippet that is not a program; it is now a
+  complete one and compile-checked. `secretant` named no `secretant` version, so `cargo add secretant` gave a second, different version and a
+  type mismatch with the adapter's; it now says to use the one the adapter brings, and how a store is made. `web` did not say how a secret is
+  declared, its sample had no `.env(...)` to feed one, and it did not say the program ends after the confirmation.
+- **Fixed in the code:** `Config::value` returned a raw value that printed a secret under `Debug`; it now returns a `ConfigValue` that shows
+  `<redacted>` (a separate PR, found by the `secrets` trial).
+- **The `secretant` pin:** the published adapter 0.14.8 depends on `secretant` 0.2.28, while `cargo add secretant` gave 0.3.0; the adapter on
+  `main` moved to 0.3.0 in 0.14.13, which needs the publish. Fixed in 0.14.13, needs publish.
+- **Left as is:** `ReadUnlock::Os` is the only unlock the `secretant` README shows (the others are in that crate's docs); the form field names and
+  action values of the `web` pages are documented by the JSON API, not the HTML; the `gui` build failed on the agent's machine until
+  `RUSTC_WRAPPER` was emptied (its own `sccache`, not ours).
+- **Not tried:** the GUI window and the TUI keys, so a secret's path through editing, review and writing in those two was not exercised by a
+  stranger (the repository's own tests cover them); the Python and TypeScript scans; a repeat against the registry after 0.14.13 is published.
+

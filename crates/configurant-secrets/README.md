@@ -6,10 +6,43 @@ reference at load time and hands it to `Loader::resolved`, where it is checked a
 The environment still overrides it, and a file, the command line and a default stay refused. Design:
 `docs/SECRET-SOURCES.md`.
 
+```rust,no_run
+use std::{collections::BTreeMap, time::Duration};
+use configurant::{Loader, Schema};
+use configurant_secrets::{FileSource, Sources, resolve};
+
+fn main() -> Result<(), String> {
+    let schema = Schema::parse(r#"
+[project]
+name = "demo"
+version = "1"
+summary = "demo"
+schema_version = 1
+
+[[value]]
+key = "db.password"
+type = "string"
+secret = true
+env = "APP_DB_PASSWORD"
+source = "file:db_password"
+description = "the database password"
+"#).map_err(|e| format!("{e:?}"))?;
+    let env: BTreeMap<String, String> = std::env::vars().collect();
     let mut sources = Sources::new();
-    sources.register(Box::new(MySource))?;
-    let resolved = resolve(&schema, &sources, &env, Duration::from_secs(5))?;
-    let config = resolved.into_loader(Loader::new(&schema).env(env)).build()?;
+    if let Some(files) = FileSource::from_env(&env) {
+        sources.register(Box::new(files)).map_err(|e| format!("{e:?}"))?;
+    }
+    let resolved = resolve(&schema, &sources, &env, Duration::from_secs(5)).map_err(|e| format!("{e:?}"))?;
+    let config = resolved.into_loader(Loader::new(&schema).env(env)).build().map_err(|e| format!("{e:?}"))?;
+    let password: String = config.get("db.password").map_err(|e| format!("{e:?}"))?;
+    println!("the password has {} characters", password.len());
+    Ok(())
+}
+```
+
+Run it with `CONFIGURANT_SECRETS_DIR=<a directory holding a file named db_password>`. With the variable unset, no source is registered and `resolve`
+says the source `file` is unknown. `env = "APP_DB_PASSWORD"` is the variable that overrides the source. Your own source is a type that
+implements the source trait and is registered the same way.
 
 A source returns only a `SecretValue` or a failure kind (`NotFound`, `Denied`, `Unreachable`, `Invalid`, `Empty`); it cannot put text
 in an error, so no error carries what a source received. A source that does not answer in time is `TimedOut`.

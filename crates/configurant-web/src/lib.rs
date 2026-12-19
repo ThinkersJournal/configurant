@@ -522,3 +522,8 @@ fn parse_event(body: &str) -> Result<Event, String> {
     // serde's own text can quote a value that was sent; the answer never echoes one.
     serde_json::from_value(value).map_err(|_| "a field is missing or is not text".into())
 }
+
+// Compile-checks the README's snippets (`cargo test --doc`).
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

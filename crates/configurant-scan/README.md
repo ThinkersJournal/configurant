@@ -13,6 +13,25 @@ presented as complete. A name that looks like a secret is proposed as `secret = 
     configurant-scan configurant.toml --root . --lang python
     configurant-scan configurant.toml --root . --lang typescript
 
+The first argument is the schema file it reads and, with `--accept ... --write`, edits. It is a TOML file that must already start with
+a `[project]` table (`name`, `version`, `summary`, `schema_version = 1`): a minimal one is
+
+```toml
+[project]
+name = "demo"
+version = "1"
+summary = "demo"
+schema_version = 1
+```
+
+Without `--accept` it prints the proposals (`APP_HOST -> app.host (string) default localhost at src/main.rs:4`) and changes nothing.
+`--accept NAME` (repeatable) prints the schema with that value added; `--accept NAME --write` saves the old file as `<schema>.bak` and writes
+the new one, and refuses to run if that `.bak` already exists. `--lang` is `rust` unless you say `python` or `typescript`; `--wait <seconds>`
+is how long it waits for the server (`--help` lists the rest).
+
+Each language needs its server installed and on the PATH, which this crate does not install: `rust-analyzer` (and a `Cargo.toml` in the
+project, or it resolves nothing and the run ends partial), `pyright-langserver`, `typescript-language-server`.
+
 Exit code 0 complete, 2 partial (the server could not resolve every call, or a file was not scanned), 1 error.
 
 Licensed under MIT OR Apache-2.0.

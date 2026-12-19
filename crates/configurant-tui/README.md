@@ -4,6 +4,35 @@ Terminal front end for [ConfigurAnt](https://github.com/ThinkersJournal/configur
 
     configurant-tui <schema.toml> --file <config.toml>
 
+A schema is a TOML file. A small one, with a secret that comes only from its environment variable:
+
+```toml
+[project]
+name = "demo"
+version = "1"
+summary = "demo"
+schema_version = 1
+
+[[value]]
+key = "server.port"
+type = "int"
+default = 8080
+description = "listen port"
+
+[[value]]
+key = "db.password"
+type = "string"
+secret = true
+env = "APP_DB_PASSWORD"
+description = "the database password"
+```
+
+`type` is one of `string`, `int`, `float`, `bool`, `path`, `enum`, `list`; `env` names the variable the value comes from. The ConfigurAnt
+README (the `configurant` crate) shows the rest of the format.
+
+It needs a real terminal: without one it draws and then waits. Other flags (`--help` lists them): `--require` and `--prefer` (a capability a
+PersistAnt backend must have, or should have, most important first), `--min-durability`, `--endpoint ID=ANSWER`.
+
 Up/Down select a value, Enter edits it (Tab cycles its choices), `u` unstages, `r` reviews, and `y` in the
 review writes the file after saving `<file>.bak`. Nothing is written without that confirmation. A value marked
 `secret` cannot be edited here: it comes only from its environment variable and is never drawn. A data-transfer
