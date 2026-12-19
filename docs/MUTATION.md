@@ -304,3 +304,19 @@ timeout. Rerun of those five with only the launch tests (`-- --test mutation_pas
 Not killed, still in `main.rs`: `gui` `main.rs` 253:13 (the `renderer` field of `eframe::NativeOptions`: only a window reads it), and
 the loops and the screen set-up of both binaries.
 
+## Workspace members, PR 10 (2026-12-19: the language-server grace, with a real server)
+
+`rust-analyzer` is installed here and in CI (`ci.yml` adds the `rust-analyzer` and `rust-src` components), so the `scan` mutants that
+needed a running server could be run. `crates/configurant-scan/tests/mutation_pass_lsp.rs` asks a real server for a name it resolves
+(`std::env::var`, which makes the server count as ready) and then for a position inside a string literal, which has nothing to resolve:
+the miss must come back as `None` after the short grace (at least 2 s) and not at once, and well before the 300 s wait it was given.
+
+Proof run on `lsp.rs` lines 124 and 135 (`--jobs 1`, own target directory, `--timeout-multiplier 3`): 7 mutants, 4 caught, 1 unviable,
+1 timed out, 1 missed. The caught ones include 124:54 and 124:65 (the grace test of `now >= started + READY_GRACE`). 124:32 (`||` to
+`&&`, so a miss never ends before the whole wait) times out: the run is stopped at the mutant's timeout, which is how a hang that the
+test would otherwise fail on is seen.
+
+Not killed: `lsp.rs` 135:9 (`Drop::drop` replaced by `()`, the server's shutdown): the server stops either way when its pipes close, and a
+test cannot tell the two apart without counting this machine's `rust-analyzer` processes, which other lanes also start. Named, not
+tested.
+
