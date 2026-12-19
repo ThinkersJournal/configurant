@@ -157,3 +157,29 @@ read more). A secret canary (`hunter2-canary`) was put where each could read it 
 - **Not tried:** the GUI window and the TUI keys, so a secret's path through editing, review and writing in those two was not exercised by a
   stranger (the repository's own tests cover them); the Python and TypeScript scans; a repeat against the registry after 0.14.13 is published.
 
+
+## Re-trial of the member crates and the root, 2026-12-19 (README at 0.15.0, crates.io 0.15.0)
+
+Seven fresh agents (the root and the six members), each given only the README at the `v0.15.0` tag and the registry crates at 0.15.0. Every
+build went through the shared build queue (`tools/build-slot.py`), which held every one of them for 65 to 100 minutes without a slot, so a trial
+that had not compiled by then is recorded as **not completed**, not as a verdict. docs.rs built 0.15.0 for all seven crates (`doc_status`
+true, read 2026-12-19 17:07Z), including `configurant-gui` and `configurant-tui`, which had no docs.rs build at 0.14.8.
+
+| Crate | State at the time of writing | Gaps found by reading the README against the 0.15.0 source |
+|---|---|---|
+| `configurant` (root) | not completed: no build slot for about 60 minutes | does not say what `config.value(key)` returns; the `explain` example's `DEMO_PORT` is the example schema's own variable, and the page did not say so |
+| `configurant-secrets` | not completed: no build slot for about 100 minutes | does not name `config.value` and its `ConfigValue`; does not say which failure kind a name with a path in it gives, or that the errors implement `Display` |
+| `configurant-web` | not completed: no build slot for about 65 minutes | refers to the ConfigurAnt README for the schema format without a link; does not say how to read the session path from the redirect or which events the JSON API accepts |
+| `configurant-gui` | **yes, with gaps** (installed, the sample schema loaded, the window opened and printed nothing, a bad schema and a missing file each gave one clear line and exit 2; no secret appeared in anything it printed or in any file; the window was not clicked, so edit, confirm and write were not tried) | gave no install command, did not say `--file` is required, how to close the window, or the exit code |
+| `configurant-scan` | **yes** (installed, ran, accepted, wrote; about 40 minutes of the install were queue time); no secret appeared in any output or written file; the Python and TypeScript scans were not run | did not say which default forms are found, so a named-constant or `unwrap_or_default()` default silently gave none, and a `string` type for a port |
+| `configurant-tui` | **yes, with caveats** (installed after a long queue wait; drew `server.port 8080` and `db.password <redacted>`; no secret appeared in any output or file it made; no tty, so no keys, review or write) | did not say `--file` is required, how to quit, or which `[project]` fields are required (the error named the field, not its table) |
+| `configurant-secretant` | **no** (one `secretant` in the lockfile, the schema line worked, a missing name failed as described; no secret appeared in any output; but the snippet needs the OS keyring, so it could not run on a plain machine, and a store, the read-back and the `.build()` step were found in other crates) | no way to make a store or unlock without the keyring, no read-back, a snippet that stopped before `.build()` |
+
+- **Fixed in the READMEs (this PR):** root: one line showing `config.value("api.token")` and what it returns, and a note that the `explain`
+  example uses the example schema's variable and key. `secrets`: `config.get` returns a plain `String`, `config.value` returns a `ConfigValue` that shows
+  `<redacted>` under `Debug` and `Display`; `SourceFailure` and `ResolveErrors` implement `Display`; `FileSource` answers `Denied` for a name that is not
+  bare, `NotFound` for a missing file and `Invalid` for text that is too large or not UTF-8. `gui`: the install command, that `--file` is required, how to quit and the exit code. `secretant`: a compile-checked example that makes a store with a passphrase, resolves, builds and reads the value back. `tui`: the install command, that `--file` is required, how to quit, and the required `[project]` fields. `scan`: which default forms are found and that the type follows the literal. `web`: the schema format in one sentence with a link, how
+  `curl -si` on the launch address shows the session path, and the six events.
+- **Earlier gaps (the 2026-12-19 trial above):** whether the `gui`, `tui`, `scan`, `secrets`, `secretant` and `web` fixes closed them is not
+  known until a trial compiles and runs; the README text for each was re-read and now matches the code.
+- **Not tried:** everything that needs a build; a repeat when the queue has room.

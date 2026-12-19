@@ -24,6 +24,8 @@ summary = "demo"
 schema_version = 1
 ```
 
+A default is found only when the call is followed at once by `.unwrap_or(<literal>)` (a string, `true`/`false` or an integer, with an optional `.ok()` between); a named constant, `unwrap_or_else` and `unwrap_or_default()` give no default and no warning. The proposed type follows the literal (`int`, `bool`) and is `string` when there is none.
+
 Without `--accept` it prints the proposals (`APP_HOST -> app.host (string) default localhost at src/main.rs:4`) and changes nothing.
 `--accept NAME` (repeatable) prints the schema with that value added; `--accept NAME --write` saves the old file as `<schema>.bak` and writes
 the new one, and refuses to run if that `.bak` already exists. `--lang` is `rust` unless you say `python` or `typescript`; `--wait <seconds>`

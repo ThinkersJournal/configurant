@@ -62,6 +62,7 @@ if let Ok(text) = std::fs::read_to_string("app.toml") {
 let config = loader.build()?;
 let port: i64 = config.get("server.port")?;
 let token: String = config.get("api.token")?; // an error if API_TOKEN is not set
+let shown = config.value("api.token"); // a `ConfigValue`: `Debug` and `Display` show `<redacted>` for a secret; `.expose()` gives the `Value`
 println!("{}", config.explain("server.port")?); // every layer, and which one won
 ```
 
@@ -112,6 +113,7 @@ configurant describe examples/configurant.toml
 configurant migrate examples/configurant.toml app.toml --from 1   # schema first, then the config file; prints it (unchanged when the schema has no `[[migration]]` steps); --from is the version of a file with no `config_version` line; --write saves app.toml.bak first
 configurant json-schema examples/configurant.toml > configurant.schema.json   # for editors (taplo, Even Better TOML); secrets left out
 configurant project examples/configurant.toml --format wrangler   # a host's settings block (`--format env`, `wrangler` or `compose`); secrets named, never printed; reads schema defaults and `--file app.toml`, plus the process environment with `--from-env`
+# the environment variable and key below are the example schema's own (`env = "DEMO_PORT"` on `server.port`); with your schema use your own
 DEMO_PORT=9000 configurant explain examples/configurant.toml server.port -- --port 9100   # reads this process's environment; `--file app.toml` layers a file (without it there is no file layer in the answer)
 ```
 

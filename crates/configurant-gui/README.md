@@ -2,7 +2,11 @@
 
 Graphical front end for [ConfigurAnt](https://github.com/ThinkersJournal/configurant), built on egui.
 
+Install it with `cargo install configurant-gui`, then:
+
     configurant-gui <schema.toml> --file <config.toml>
+
+`--file` is required; the file is created when you confirm if it does not exist yet. Close the window to quit. A schema that does not parse or a file that cannot be read prints one line and exits with code 2.
 
 A schema is a TOML file. A small one, with a secret that comes only from its environment variable:
 
