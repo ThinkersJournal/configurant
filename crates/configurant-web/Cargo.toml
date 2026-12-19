@@ -1,6 +1,6 @@
 [package]
 name = "configurant-web"
-version = "0.14.13"
+version = "0.14.14"
 edition = "2024"
 rust-version = "1.95"
 description = "Browser front end for ConfigurAnt: a wizard served on loopback by HTTPAnt, one visitor, with a launch token; the same questions as the terminal and window front ends, and nothing is written until the review is confirmed."
@@ -11,14 +11,14 @@ keywords = ["configuration", "wizard", "config", "schema", "http"]
 categories = ["config", "web-programming::http-server"]
 
 [dependencies]
-configurant = { version = "0.14.13", path = "../.." }
+configurant = { version = "0.14.14", path = "../.." }
 httpant = "0.10.8"
 getrandom = "0.4.3"
 serde_json = "1.0.157"
 thiserror = "2.0.21"
-tokio = { version = "1.54.1", default-features = false, features = ["rt-multi-thread", "sync", "time"] }
+tokio = { version = "1.54.2", default-features = false, features = ["rt-multi-thread", "sync", "time"] }
 
 [dev-dependencies]
-configurant = { version = "0.14.13", path = "../..", features = ["persistant-blocking"] }
+configurant = { version = "0.14.14", path = "../..", features = ["persistant-blocking"] }
 tempfile = "3.27.0"
-tokio = { version = "1.54.1", default-features = false, features = ["rt-multi-thread", "sync", "time", "macros"] }
+tokio = { version = "1.54.2", default-features = false, features = ["rt-multi-thread", "sync", "time", "macros"] }

@@ -197,3 +197,89 @@ fn a_failed_open_is_an_error_exit_and_prints_no_secret() {
         "case 7: a secret reached the output"
     );
 }
+
+// `--prefer` (ROADMAP row 6): a capability that matters, most important first. It orders the choice and
+// never restricts it, so an unmet preference still transfers, and a malformed one is refused by name.
+
+#[test]
+fn a_preference_the_target_has_is_accepted_and_the_transfer_completes() {
+    let dir = fs_with("prefer-met", 5);
+    let ep = format!("fs={}", dir.display());
+    let o = run_cli(&transfer_args(&ep, &["--prefer", "kv.ttl"]), &[]);
+    let _ = std::fs::remove_dir_all(&dir);
+    let t = text(&o);
+    assert!(o.status.success(), "case 8: {t}");
+    assert!(t.contains("copied 5 records"), "case 8: {t}");
+    assert!(t.contains("verified 5"), "case 8: {t}");
+}
+
+#[test]
+fn a_preference_no_backend_has_never_stops_the_transfer() {
+    let dir = fs_with("prefer-unmet", 4);
+    let ep = format!("fs={}", dir.display());
+    let o = run_cli(
+        &transfer_args(&ep, &["--prefer", "no.such.capability"]),
+        &[],
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+    let t = text(&o);
+    assert!(o.status.success(), "case 9: {t}");
+    assert!(t.contains("copied 4 records"), "case 9: {t}");
+}
+
+#[test]
+fn several_preferences_are_all_accepted_in_the_order_given() {
+    let dir = fs_with("prefer-many", 3);
+    let ep = format!("fs={}", dir.display());
+    let o = run_cli(
+        &transfer_args(
+            &ep,
+            &["--prefer", "kv.ttl", "--prefer", "no.such.capability"],
+        ),
+        &[],
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+    let t = text(&o);
+    assert!(o.status.success(), "case 10: {t}");
+    assert!(t.contains("copied 3 records"), "case 10: {t}");
+}
+
+#[test]
+fn a_malformed_preference_is_refused_naming_it_and_nothing_is_copied() {
+    let dir = fs_with("prefer-bad", 3);
+    let before = keys_of(&dir);
+    let ep = format!("fs={}", dir.display());
+    let o = run_cli(&transfer_args(&ep, &["--prefer", "NOT A CAPABILITY!"]), &[]);
+    let after = keys_of(&dir);
+    let _ = std::fs::remove_dir_all(&dir);
+    let t = text(&o);
+    assert!(!o.status.success(), "case 11: {t}");
+    assert!(t.contains("NOT A CAPABILITY!"), "case 11: {t}");
+    assert!(!t.contains("copied"), "case 11: {t}");
+    assert!(before == after, "case 11: source changed");
+}
+
+#[test]
+fn a_preference_is_not_a_requirement() {
+    let dir = fs_with("prefer-vs-require", 3);
+    let ep = format!("fs={}", dir.display());
+    let prefer = run_cli(
+        &transfer_args(&ep, &["--prefer", "no.such.capability"]),
+        &[],
+    );
+    let require = run_cli(
+        &transfer_args(&ep, &["--require", "no.such.capability"]),
+        &[],
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(
+        prefer.status.success(),
+        "case 12: prefer: {}",
+        text(&prefer)
+    );
+    assert!(
+        !require.status.success(),
+        "case 12: require: {}",
+        text(&require)
+    );
+}
