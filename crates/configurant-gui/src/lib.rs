@@ -2,7 +2,7 @@
 //! The graphical front end's state and drawing. It is a thin view over [`configurant::edit::Session`]:
 //! every rule (type, range, choices, secrets, review, confirmation) lives there, and this crate only
 //! turns clicks and keys into calls on it and draws what comes back. A confirmed change leaves as
-//! [`Effect::Write`], which the caller carries out; this crate never writes a file.
+//! [`Effect::Write`], which the caller carries out; [`App`] never writes a file; the binary does it with [`launch::write`].
 //!
 //! A secret is never in this crate's memory: `Session::fields` hands over `<redacted>`, so there is
 //! nothing to render unmasked or to put on the clipboard, and no text box is ever opened for one.
@@ -18,6 +18,8 @@ use configurant::persistant::{
 };
 use configurant::{Action, ActionKind, Needs};
 use eframe::egui::{self, Key, RichText};
+
+pub mod launch;
 
 #[cfg(feature = "scan")]
 mod scan_ui;

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The terminal front end's state machine and drawing. It holds an [`configurant::edit::Session`],
 //! turns key presses into staged edits, shows a review, and asks for a confirmation; it never writes
-//! a file itself. A confirmed change leaves as [`Effect::Write`], which the caller carries out.
+//! a file itself. A confirmed change leaves as [`Effect::Write`], which the caller carries out (the binary
+//! does it with [`launch::write`]).
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
@@ -18,6 +19,8 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::{Constraint, Layout};
 use ratatui::style::{Modifier, Style};
 use ratatui::widgets::{Block, List, ListItem, ListState, Paragraph, Wrap};
+
+pub mod launch;
 
 #[cfg(feature = "scan")]
 mod scan_ui;

@@ -3,20 +3,18 @@
 #![forbid(unsafe_code)]
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use std::sync::mpsc;
 
 use clap::{Parser, ValueEnum};
-use configurant::edit::{Confirmed, Session};
-use configurant::persistant::{
-    Durability, PersistantModule, TransferError, TransferReport, parse_endpoint,
-};
+use configurant::edit::Session;
+use configurant::persistant::{Durability, TransferError, TransferReport};
 use configurant::{Config, Loader, Modules, Needs, Schema};
 #[cfg(feature = "scan")]
 use configurant_gui::ScanSetup;
-use configurant_gui::{App, Effect, TransferSetup};
+use configurant_gui::{App, Effect, TransferSetup, launch};
 use eframe::egui;
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -67,36 +65,6 @@ struct Cli {
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("configurant-gui: {msg}");
     ExitCode::from(2)
-}
-
-/// Write the confirmed file text, saving `<file>.bak` first when the file exists (refused if the backup does).
-fn write(file: &Path, existing: &str, confirmed: &Confirmed) -> Result<(), String> {
-    let text = confirmed.file_text(existing).map_err(|e| e.to_string())?;
-    configurant::edit::save_with_backup(file, existing, &text)
-}
-
-/// The `--endpoint` answers, checked now so a mistake is reported before the window opens. The answer is
-/// never echoed: it may be a URL someone typed by mistake.
-fn endpoint_answers(
-    module: &PersistantModule,
-    given: &[String],
-) -> Result<BTreeMap<String, String>, String> {
-    let mut out = BTreeMap::new();
-    for item in given {
-        let Some((id, answer)) = item.split_once('=') else {
-            return Err("--endpoint wants ID=ANSWER".to_owned());
-        };
-        let Some(spec) = module.endpoint_spec(id) else {
-            return Err(format!(
-                "--endpoint: backend `{id}` is not offered by this build"
-            ));
-        };
-        if let Err(e) = parse_endpoint(answer, &spec) {
-            return Err(format!("--endpoint for `{id}`: {e}"));
-        }
-        out.insert(id.to_owned(), answer.to_owned());
-    }
-    Ok(out)
 }
 
 type CopyResult = Result<TransferReport, TransferError>;
@@ -159,7 +127,7 @@ impl eframe::App for Window {
                 self.app.schema_written(result);
             }
             Effect::Write(confirmed) => {
-                let result = write(&self.file, &self.existing, &confirmed);
+                let result = launch::write(&self.file, &self.existing, &confirmed);
                 self.app.wrote(result, &confirmed);
             }
         }
@@ -185,15 +153,15 @@ fn main() -> ExitCode {
         required: cli.require.clone(),
         order: cli.prefer.clone(),
     };
-    let mut module = PersistantModule::new().min_durability(match cli.min_durability {
-        MinDurability::Volatile => Durability::Volatile,
-        MinDurability::Process => Durability::Process,
-        MinDurability::Machine => Durability::Machine,
-    });
-    if !needs.required.is_empty() || !needs.order.is_empty() {
-        module = module.needs(needs.clone());
-    }
-    let endpoints = match endpoint_answers(&module, &cli.endpoint) {
+    let module = launch::persistant_module(
+        match cli.min_durability {
+            MinDurability::Volatile => Durability::Volatile,
+            MinDurability::Process => Durability::Process,
+            MinDurability::Machine => Durability::Machine,
+        },
+        &needs,
+    );
+    let endpoints = match launch::endpoint_answers(&module, &cli.endpoint) {
         Ok(e) => e,
         Err(e) => return fail(e),
     };
