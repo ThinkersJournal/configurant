@@ -1,6 +1,6 @@
 [package]
 name = "configurant-secrets"
-version = "0.15.1"
+version = "0.15.2"
 edition = "2024"
 rust-version = "1.95"
 description = "Secret sources for ConfigurAnt: fetch a secret by reference at load time, hand it to the loader as redacted text, never print, log or write it."
@@ -11,9 +11,9 @@ keywords = ["configuration", "config", "secrets", "schema"]
 categories = ["config"]
 
 [dependencies]
-configurant = { version = "0.15.1", path = "../.." }
+configurant = { version = "0.15.2", path = "../.." }
 thiserror = "2.0.21"
-zeroize = "1.9.1"
+zeroize = "1.9.2"
 
 [dev-dependencies]
 tempfile = "3.27.0"

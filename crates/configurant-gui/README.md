@@ -32,7 +32,7 @@ description = "the database password"
 ```
 
 `type` is one of `string`, `int`, `float`, `bool`, `path`, `enum`, `list`; `env` names the variable the value comes from. The ConfigurAnt
-README (the `configurant` crate) shows the rest of the format.
+README (the `configurant` crate) shows the rest of the format. An `enum` also needs `choices = ["sqlite", "redb"]` (its `default` must be one of them); a `list` needs no extra field, and its items are separated by commas on the command line and in the environment (`\,` for a comma inside an item).
 
 It opens a window and prints nothing while it is open; `--file` names the file it will write (it need not exist yet).
 
@@ -41,7 +41,7 @@ with its error. Review and confirm shows every change; "Write the file" saves `<
 Nothing is written without that confirmation. A value marked `secret` cannot be edited here: it comes only
 from its environment variable, and the window never holds or draws it. When a change moves a PersistAnt
 backend, the window asks for the two endpoints (a path, or `env:NAME` for a URL; a URL is never typed), copies
-the data, and writes the file only if the copy read back equal. Flags: `--require`, `--prefer`,
+the data, and writes the file only if the copy read back equal. Flags: `--require` (a capability the backend must have, for example `--require kv.ttl`; repeatable), `--prefer`,
 `--min-durability`, `--endpoint ID=ANSWER`. Keyboard-only use is covered by tests, and what NVDA says by a CI job. Labels are covered by
 tests; see `docs/GUI.md` in the repository for what is and is not accessible.
 
