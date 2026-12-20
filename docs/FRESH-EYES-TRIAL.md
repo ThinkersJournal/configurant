@@ -184,3 +184,13 @@ true, read 2026-12-19 17:07Z), including `configurant-gui` and `configurant-tui`
   `scan`, `secrets` and `web`, yes with caveats for `tui`, yes with gaps for `gui`, and no for `secretant`, whose README now has an example that runs without the OS keyring.
 - **Not tried:** the window and keys of `gui` and `tui`; the Python and TypeScript scans.
 - **Two more gaps closed after the re-trial:** the `gui` and `tui` READMEs now say what an `enum` (`choices`) and a `list` (no extra field; comma-separated, `\,` inside an item) need, and show `--require kv.ttl`. `PersistAnt` is still named without a definition in those two READMEs.
+
+### Re-trial of the terminal program in a real terminal, 2026-12-20 (README at v0.15.0, `configurant-tui` 0.15.0 from crates.io)
+
+A fresh reader ran the installed program inside tmux (WSL Ubuntu-24.04), working from the v0.15.0 README alone, and drove every key by name: Up and Down
+(the selection moved), Enter (a `new value>` prompt), a typed value (shown as `old -> new`), Tab (a choice filled the prompt), `u` (the staged change
+reverted), `r` (the review listed the change), `y` (the change was written; a second write over an existing file left a `.bak` holding the earlier text),
+`q` (the program exited), and Enter on the secret (refused with a message). The secret value appeared in no capture and no file (a positive control
+found the word in a file made on purpose). Verdict: yes, the example and the key line were enough to start and edit a number. The gaps it named, now
+in the README: Tab fills the prompt and Esc cancels it, a staged value shows as `old -> new`, the first write of a new file makes no `.bak`, and the
+screen waits for a key after a write.
