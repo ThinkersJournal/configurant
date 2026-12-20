@@ -345,3 +345,13 @@ cannot see them and nothing is left to test by name: `FromValue`, `Field`, `Chan
 `SectionView`, `FileOnlyView`, `Refusal`, `StepView`, `StepReport`. This is weak evidence either way (a name in a test is not coverage): the
 mutation passes of PR 2 to PR 9 are the coverage evidence for their code.
 
+
+## Workspace members, PR 12 (2026-12-20: the shutdown of the language server)
+
+`scan` `lsp.rs` 135:9 (`Drop::drop` replaced by `()`, the server's shutdown) was the leftover `scan` mutant. `lsp-bridge` 0.4.7 sends `shutdown` and `exit` when a
+ready server is stopped, so a test can now see the request: a fake language server for Node records `shutdown` in a file, and
+`dropping_the_resolver_asks_the_server_to_shut_down` drops an `LspResolver` and reads the file. With the code as it is, the file holds one `shutdown` line;
+with the body replaced by `()`, it is empty and the test fails on that assertion (both runs through the build slot, `--all-features`). The mutant is killed,
+and `scan` now needs `lsp-bridge` 0.4.7 or later.
+
+`gui` `lib.rs` 354:32 and 608:70 stay as named survivors for the reason in PR 8: the egui double click was tried three ways and does not land without a window.
