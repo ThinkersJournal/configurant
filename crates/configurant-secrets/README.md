@@ -40,12 +40,12 @@ description = "the database password"
 }
 ```
 
-Run it with `CONFIGURANT_SECRETS_DIR=<a directory holding a file named db_password>`. With the variable unset, no source is registered and `resolve`
+`config.get` returns the secret as a plain `String`; `config.value("db.password")` returns a `ConfigValue` that shows `<redacted>` under `Debug` and `Display` (`.expose()` gives the `Value`). Run it with `CONFIGURANT_SECRETS_DIR=<a directory holding a file named db_password>`. With the variable unset, no source is registered and `resolve`
 says the source `file` is unknown. `env = "APP_DB_PASSWORD"` is the variable that overrides the source. Your own source is a type that
 implements the source trait and is registered the same way.
 
 A source returns only a `SecretValue` or a failure kind (`NotFound`, `Denied`, `Unreachable`, `Invalid`, `Empty`); it cannot put text
-in an error, so no error carries what a source received. A source that does not answer in time is `TimedOut`.
+in an error, so no error carries what a source received. A source that does not answer in time is `TimedOut`. `SourceFailure` implements `Display` (and `Debug`), and so does `ResolveErrors`, which names each key and kind. `resolve` refuses a name that is not bare (`../x`, `sub/x`, an absolute path) before any fetch, as `ResolveError::BadReference` ("has a reference `../x` that source `file` does not accept"); a missing file is `NotFound`, text that is too large or not UTF-8 is `Invalid`, and `FileSource` itself answers `Denied` if it is asked for a name that is not bare.
 One source is built in, `FileSource` (`source = "file:<name>"`): it reads `<name>` from the directory named by
 `CONFIGURANT_SECRETS_DIR`, a bare file name only, at most 64 KiB of UTF-8, a symlink only if it stays inside the
 directory, and on Unix only a file with no group or other permission bits. An empty file is refused as `Empty` unless `FileSource::allow_empty(true)` or `CONFIGURANT_ALLOW_EMPTY_SECRETS=1`. Windows has no permission check; see

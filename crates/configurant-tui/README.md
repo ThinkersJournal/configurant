@@ -2,9 +2,13 @@
 
 Terminal front end for [ConfigurAnt](https://github.com/ThinkersJournal/configurant).
 
+Install it with `cargo install configurant-tui`, then:
+
     configurant-tui <schema.toml> --file <config.toml>
 
-A schema is a TOML file. A small one, with a secret that comes only from its environment variable:
+`--file` is required; the file is created when you confirm if it does not exist yet. `q` or Esc quits.
+
+A schema is a TOML file. `[project]` needs `name`, `version` and `schema_version` (`summary` is optional). A small one, with a secret that comes only from its environment variable:
 
 ```toml
 [project]

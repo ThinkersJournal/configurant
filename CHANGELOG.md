@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.15.1 — README gaps found by a registry re-read at 0.15.0
+
+Seven READMEs say more of what a stranger needs. The root README shows `config.value("api.token")` and what it returns and says the `explain` example uses the
+example schema's own variable. The `configurant-gui` and `configurant-tui` READMEs give the install line, say `--file` is required and how to quit. The
+`configurant-scan` README says which default forms it finds. The `configurant-secrets` README says `config.value` returns a `ConfigValue` that shows `<redacted>`
+under `Debug` and `Display`, that the failure types implement `Display`, and which kind a name with a path in it gives. The `configurant-secretant` README has a
+compile-checked example that makes a store with a passphrase, resolves, builds and reads the value back. The `configurant-web` README links the schema format and
+says how the redirect shows the session path and which events the JSON API takes. `docs/FRESH-EYES-TRIAL.md` records the 0.15.0 re-trial: scan yes, tui yes with
+caveats, gui yes with gaps, secretant no, root, secrets and web yes (web mostly). Docs only; no source change; the doc tests for secrets, web and secretant pass.
+
 ## 0.15.0 — **BREAKING**: `Config::value` returns a `ConfigValue`
 
 **Breaking.** `Config::value` now returns `Option<ConfigValue>` instead of `Option<&Value>`. Read the value with `.expose()`; `.is_secret()` and `.type_of()` are there too. A `ConfigValue` shows `<redacted>` under `Debug` and `Display` for a secret key, and the value itself otherwise. `Config::get`, `rows`, `map`, `deserialize` and `explain` are unchanged. The crate's own code reads through a crate-private `raw_value`. `tests/known_bad_value_accessor.rs` was written first and failed on the previous release; it covers a secret and a plain key, the named method, an unset key, a parent key (`value("db")` is `None`: values are stored under their own keys), a table and a map (a secret in either is refused by the schema, pinned by name), and a `Vec`, map, tuple and `Option` of values. `cargo-semver-checks` 0.51.0 against 0.14.8 reports no break for this change (202 checks pass, 58 skipped): it has no lint for a changed non-unit return type, so the class rests on reading the signature.
