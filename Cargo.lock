@@ -2741,9 +2741,9 @@ dependencies = [
 
 [[package]]
 name = "lsp-bridge"
-version = "0.4.6"
+version = "0.4.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "203557f2bb6f0ed1f1bd8d8a77b60174a151b965912ce221eaefa5b4404abce3"
+checksum = "5be8967f652bf779ac409239c0b9be1db5d42ede8b07ca2cc85b440431bd4f85"
 dependencies = [
  "async-trait",
  "dashmap",
