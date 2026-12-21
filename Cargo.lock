@@ -923,6 +923,7 @@ name = "configurant-secretant"
 version = "0.15.3"
 dependencies = [
  "configurant",
+ "configurant-secrets",
  "secretant",
  "tempfile",
 ]
