@@ -56,9 +56,9 @@ whose symbol it did find is reported as `0 sites` beside the symbol (not as "not
 language is an error with a suggestion (the supported list). A scan that was cut short reports itself as
 partial; it never returns an empty proposal list as if complete.
 
-**7. CLI and front ends.** `configurant scan --lang rust [--server CMD] [--root DIR]` prints proposals
-(read-only; works without a TTY). The TUI and GUI get a later "Add from scan" step that uses the same
-`Proposals` type; not in the first slice.
+**7. CLI and front ends.** `configurant-scan --lang rust [--server CMD] [--root DIR]` prints proposals
+(read-only; works without a TTY). The TUI and GUI have an "Add from scan" step (Cargo feature `scan`) that uses the same
+`Proposals` type.
 
 **8. Tests (known-bad first).** Fixture projects with: a literal env read; a dynamic key; a secret-looking
 name with a literal default (default must not appear anywhere); a key already in the schema (no proposal); a
@@ -91,9 +91,8 @@ installed on the runner with `rustup component add rust-analyzer rust-src`. 4. `
 `configurant-scan` with `Resolver` (trait; `LspResolver` over `lsp-bridge`), `scan`, `Proposals`;
 `configurant::schema_edit::add_value`. Slice 2 (0.2.13): the `configurant-scan` binary (not a `configurant scan` subcommand: the scan crate depends on
 `configurant`, so the core binary cannot depend on it). Slice 3: "Add from scan" in the TUI (0.2.15) and the GUI (0.2.17), each behind Cargo feature `scan` (off by default).
-`lsp-bridge` 0.2 sent `rootUri = "file://" + path`, which is not a URI for a Windows path, so rust-analyzer never
-loaded the workspace; fixed in 0.4.0 (which this crate requires), along with a typed `ContentModified` error that
-`LspResolver` retries.
+`lsp-bridge` 0.4.0 or later (which this crate requires) sends a valid `file://` root URI for a Windows path, so rust-analyzer loads the
+workspace, and gives a typed `ContentModified` error that `LspResolver` retries.
 
 ## Python and TypeScript (row 10, 2026-12-04)
 
@@ -109,8 +108,7 @@ The Rust-only-first ruling is withdrawn. `--lang python|typescript` (`typescript
   scan partial. It is never accepted by name.
 - A write (`environ["X"] = ..`, `process.env.X = ..`) is not a read. A computed name, and `process.env` passed on
   or destructured, are reported as dynamic.
-- `.ts .tsx .js .jsx .mts .cts .mjs .cjs` are all scanned. This needs `lsp-bridge` 0.4.4 or later: earlier
-  versions told the server that the last six were plain text.
+- `.ts .tsx .js .jsx .mts .cts .mjs .cjs` are all scanned. Each is opened with its own language id; this crate requires `lsp-bridge` 0.4.7 or later.
 - Not covered: `from os import getenv as g`, `import.meta.env`, Deno and Bun readers. The TUI and GUI "Add from
   scan" steps still scan Rust only.
 - Text search limits: a candidate inside a string or block comment is still sent to the server.
