@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.3 — the scan language server is asked to shut down when a scan ends (lsp-bridge 0.4.7); tui and gui README keys
+
+`configurant-scan` now requires `lsp-bridge` 0.4.7 or later, which sends `shutdown` and `exit` when a ready server is stopped. A new test with a fake language server checks that dropping an `LspResolver` asks the server to shut down once, and `docs/MUTATION.md` PR 12 records that the `Drop::drop` mutant is killed by it. The `configurant-tui` README now says what the edit prompt does (Tab fills it with the next choice, Esc cancels, a staged value shows as `old -> new`), that the first write of a new file makes no `.bak`, and that the screen waits for a key after a write. The tui and gui READMEs name PersistAnt (the `persistant` crate).
+
 ## 0.15.2 — gui and tui README gaps, two dependency floors
 
 The `configurant-gui` and `configurant-tui` READMEs say what an `enum` and a `list` value need in a schema (`choices` for an enum; a list needs no extra field and its items are comma-separated, `\,` for a comma inside one) and give an example of `--require kv.ttl`. The floors of `zeroize` (1.9.2) in `configurant-secrets` and `getrandom` (0.4.4) in `configurant-web` are raised to the latest release, with a lock refresh. Verified with the workspace tests.

@@ -35,10 +35,13 @@ description = "the database password"
 README (the `configurant` crate) shows the rest of the format. An `enum` also needs `choices = ["sqlite", "redb"]` (its `default` must be one of them); a `list` needs no extra field, and its items are separated by commas on the command line and in the environment (`\,` for a comma inside an item).
 
 It needs a real terminal: without one it draws and then waits. Other flags (`--help` lists them): `--require` and `--prefer` (a capability a
-PersistAnt backend must have, or should have, most important first; for example `--require kv.ttl`, repeatable), `--min-durability`, `--endpoint ID=ANSWER`.
+PersistAnt backend must have, or should have, most important first; for example `--require kv.ttl`, repeatable; PersistAnt, the `persistant` crate, is the storage layer over Apache OpenDAL that provides those capabilities), `--min-durability`, `--endpoint ID=ANSWER`.
 
-Up/Down select a value, Enter edits it (Tab cycles its choices), `u` unstages, `r` reviews, and `y` in the
-review writes the file after saving `<file>.bak`. Nothing is written without that confirmation. A value marked
+Up/Down select a value, Enter opens an empty `new value>` prompt (Tab fills it with the next choice, Esc cancels), and
+Enter stages what you typed; a staged value shows as `old -> new`. `u` unstages, `r` reviews, and `y` in the
+review writes the file after saving `<file>.bak` (a file that does not exist yet has nothing to save, so the first
+write makes no `.bak`). After a write the screen says "Press any key to leave" and the program then exits.
+Nothing is written without that confirmation. A value marked
 `secret` cannot be edited here: it comes only from its environment variable and is never drawn. A data-transfer
 step in a module's plan is listed as not done; this front end cannot run one.
 
