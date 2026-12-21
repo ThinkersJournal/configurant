@@ -133,7 +133,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -2124,9 +2123,9 @@ dependencies = [
 
 [[package]]
 name = "httpant"
-version = "0.10.8"
+version = "0.10.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "349957a804e2101c076eb16e7e8e6f7f422fd21cfd154faa4ee135a7c650c99a"
+checksum = "8f4895058c9949a269c2e997dd03469c4d4d882564e986be62fab40a3a11796e"
 dependencies = [
  "httpant-client",
  "httpant-core",
@@ -2135,9 +2134,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-client"
-version = "0.10.8"
+version = "0.10.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "29f68752fe1dcdbff9afa6c00d539116c6383a2dedbf28a90fa3ea41c3b5e831"
+checksum = "6ea72fe040fd89ae1a1aec9be5c24c1eca0edce444379ab5e85115be46900c81"
 dependencies = [
  "bytes",
  "http-body",
@@ -2150,9 +2149,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-core"
-version = "0.10.8"
+version = "0.10.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d97478e461d15cfe13752f5830bcee1564422e499dee3e58cff396c992650d6"
+checksum = "ef1688e382d0e674758b494c20be9264c9d99b16fa633798730b62e36e78ec34"
 dependencies = [
  "bytes",
  "http",
@@ -2167,9 +2166,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-server"
-version = "0.10.8"
+version = "0.10.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cfd7dcbefc713d62c38936a7685094d1752d633f5c3e07b9a8aba8e4834bb54d"
+checksum = "a4a12bb6d8409227a94a96a7cfade34d000ec55a52827f6a598a687c4f5d32c9"
 dependencies = [
  "http-body",
  "httpant-core",
@@ -4419,9 +4418,9 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "secretant"
-version = "0.3.0"
+version = "0.3.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eaaf3b5c647536be57f351e0332074970cd9e6af990390506f5d18cacad10079"
+checksum = "9f10888a34e65d1eb07a47f7cfd59e7ce4e835d7823cac0838d77c77baa03cb5"
 dependencies = [
  "argon2",
  "chacha20poly1305",
@@ -4829,7 +4828,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.6",
  "windows-sys 0.61.2",
@@ -5016,19 +5015,18 @@ dependencies = [
 
 [[package]]
 name = "tokio"
-version = "1.54.2"
+version = "1.55.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f7702d3d4e86c25d85d951165f46c3ca888d603a63ed730268bec62f60d67312"
+checksum = "ecb21a858e7bdbe77dd1bc4a733743458aa1264d26f127ee7de297c57de2af1e"
 dependencies = [
  "bytes",
  "libc",
  "mio",
- "parking_lot",
  "pin-project-lite",
  "signal-hook-registry",
  "socket2",
  "tokio-macros",
- "windows-sys 0.61.2",
+ "windows-link 0.101.0",
 ]
 
 [[package]]
