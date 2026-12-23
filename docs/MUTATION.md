@@ -355,3 +355,33 @@ with the body replaced by `()`, it is empty and the test fails on that assertion
 and `scan` now needs `lsp-bridge` 0.4.7 or later.
 
 `gui` `lib.rs` 354:32 and 608:70 stay as named survivors for the reason in PR 8: the egui double click was tried three ways and does not land without a window.
+
+
+## Root crate, PR 13 (2026-12-21: `edit`, `migrate`, `modules/logging`, `error`, `keycheck`, `schema_edit`)
+
+Six files of the root crate had no mutation pass. Each ran with `--all-features --jobs 1 --timeout-multiplier 3`.
+
+| File | Mutants | Caught | Killed by a new test | Survivors | Unviable |
+| --- | --- | --- | --- | --- | --- |
+| `src/edit.rs` | 52 | 40 | 1 | 1 | 10 |
+| `src/migrate.rs` | 89 | 81 | 2 | 0 | 6 |
+| `src/modules/logging.rs` | 51 | 42 | 1 | 0 | 8 |
+| `src/error.rs` | 9 | 8 | 1 | 0 | 0 |
+| `src/keycheck.rs` | 54 | 52 | 1 | 1 | 0 |
+| `src/schema_edit.rs` | 7 | 4 | 1 | 0 | 2 |
+
+Each missed mutant has a test that passes on the code as it is and fails with the mutant applied (run through the build slot, in a copy of the tree):
+
+- `edit.rs` 475:9 (`Confirmed::changes` returning an empty slice): `a_confirmation_lists_the_changes_in_schema_order` fails with `changes.len()` 0 against 2.
+- `migrate.rs` 181:18 (`>` to `<` in `migrate_mount_back`): `carrying_a_mount_back_refuses_a_file_newer_than_the_mount` fails; 351:13 (`==` to `!=` in `finish`): `a_step_without_operations_still_writes_the_new_version` fails with `config_version` 1 against 2.
+- `modules/logging.rs` 161:9 (the `information` arm): `the_word_information_suggests_the_info_level`.
+- `error.rs` 256:18 (`>` to `<` in `Errors`'s `Display`): `the_errors_of_one_load_are_one_per_line`.
+- `keycheck.rs` 134:23 (`+=` to `*=` in `check_dir`): `a_directory_check_adds_up_the_calls_of_every_file`.
+- `schema_edit.rs` 97:8 (the `!` before `choices.is_empty()`): `a_value_added_without_choices_has_no_choices_line_and_one_with_choices_has_them`.
+
+The last four are in `tests/mutation_pass_root_pass13.rs`.
+
+Two survivors are equivalent mutants:
+
+- `edit.rs` 413:19 (the `NotFound` guard in `save_with_backup` replaced by `true`): any other error reading the file's metadata also stops the save, because the temporary file beside it cannot be created either. The refusal is the same; only the operating system's error text differs.
+- `keycheck.rs` 74:59 (`i + 1` to `i * 1` when recording where lines start): a line then starts at its newline character instead of just after it. A `.` is never the newline, so the line number of every call and the text tested for `//` are unchanged.
