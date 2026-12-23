@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.4 — raise five dependency floors to the latest releases; docs/SCAN.md names the current binary, front ends and lsp-bridge floor
+
+Minimum versions are now `tokio` 1.55.0, `httpant` 0.10.10, `secretant` 0.3.5, `sha2` 0.11.3 and `url` 2.5.9. `Cargo.lock` is refreshed to match. `docs/SCAN.md` names the `configurant-scan` binary, says the TUI and GUI have an "Add from scan" step, and gives the `lsp-bridge` floor this crate requires.
+
 ## 0.15.3 — the scan language server is asked to shut down when a scan ends (lsp-bridge 0.4.7); tui and gui README keys
 
 `configurant-scan` now requires `lsp-bridge` 0.4.7 or later, which sends `shutdown` and `exit` when a ready server is stopped. A new test with a fake language server checks that dropping an `LspResolver` asks the server to shut down once, and `docs/MUTATION.md` PR 12 records that the `Drop::drop` mutant is killed by it. The `configurant-tui` README now says what the edit prompt does (Tab fills it with the next choice, Esc cancels, a staged value shows as `old -> new`), that the first write of a new file makes no `.bak`, and that the screen waits for a key after a write. The tui and gui READMEs name PersistAnt (the `persistant` crate).

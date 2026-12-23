@@ -875,7 +875,7 @@ dependencies = [
 
 [[package]]
 name = "configurant"
-version = "0.15.3"
+version = "0.15.4"
 dependencies = [
  "clap",
  "persistant",
@@ -892,7 +892,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-gui"
-version = "0.15.3"
+version = "0.15.4"
 dependencies = [
  "clap",
  "configurant",
@@ -905,7 +905,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-scan"
-version = "0.15.3"
+version = "0.15.4"
 dependencies = [
  "clap",
  "configurant",
@@ -920,7 +920,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-secretant"
-version = "0.15.3"
+version = "0.15.4"
 dependencies = [
  "configurant",
  "configurant-secrets",
@@ -930,7 +930,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-secrets"
-version = "0.15.3"
+version = "0.15.4"
 dependencies = [
  "configurant",
  "tempfile",
@@ -940,7 +940,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-tui"
-version = "0.15.3"
+version = "0.15.4"
 dependencies = [
  "clap",
  "configurant",
@@ -952,7 +952,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-web"
-version = "0.15.3"
+version = "0.15.4"
 dependencies = [
  "configurant",
  "getrandom 0.4.4",
