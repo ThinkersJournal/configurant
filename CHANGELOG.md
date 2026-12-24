@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.5 — known-bad tests for the root-crate mutants of edit, migrate, logging, error, keycheck and schema_edit
+
+Six more known-bad tests pin behaviour of the edit session, fragment migrations, the logging module, the load error text, the key check and the schema editor. `docs/MUTATION.md` PR 13 lists the mutants per file and names the two that cannot change behaviour.
+
 ## 0.15.4 — raise five dependency floors to the latest releases; docs/SCAN.md names the current binary, front ends and lsp-bridge floor
 
 Minimum versions are now `tokio` 1.55.0, `httpant` 0.10.10, `secretant` 0.3.5, `sha2` 0.11.3 and `url` 2.5.9. `Cargo.lock` is refreshed to match. `docs/SCAN.md` names the `configurant-scan` binary, says the TUI and GUI have an "Add from scan" step, and gives the `lsp-bridge` floor this crate requires.
