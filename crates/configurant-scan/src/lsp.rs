@@ -15,6 +15,17 @@ use crate::{Resolver, ScanError};
 /// How long a call may keep asking after the server has already answered another call (see `definition`).
 const READY_GRACE: Duration = Duration::from_secs(3);
 
+/// The reason a server gave for failing to start, with the fix appended when it is one we know: the
+/// TypeScript language server needs a `typescript` package that ships `tsserver.js` (version 5; version 7
+/// does not).
+fn start_reason(reason: String) -> String {
+    if reason.contains("provides no tsserver.js") {
+        format!("{reason} (install TypeScript 5 beside the project: npm install typescript@5)")
+    } else {
+        reason
+    }
+}
+
 /// A running language server.
 pub struct LspResolver {
     rt: tokio::runtime::Runtime,
@@ -58,7 +69,7 @@ impl LspResolver {
             bridge.register_server(id.clone(), cfg).await?;
             bridge.start_server(&id).await
         })
-        .map_err(|e| err(e.to_string()))?;
+        .map_err(|e| err(start_reason(e.to_string())))?;
         Ok(LspResolver {
             rt,
             bridge,
@@ -141,5 +152,25 @@ fn plain(p: PathBuf) -> PathBuf {
     match p.to_str().and_then(|s| s.strip_prefix("\\\\?\\")) {
         Some(rest) => PathBuf::from(rest),
         None => p,
+    }
+}
+
+#[cfg(test)]
+mod start_reason_tests {
+    use super::start_reason;
+
+    #[test]
+    fn a_typescript_without_tsserver_is_told_the_fix() {
+        let got = start_reason(
+            "The TypeScript of the workspace (TypeScript 7.1.2) provides no tsserver.js. Exiting."
+                .to_owned(),
+        );
+        assert!(got.ends_with("npm install typescript@5)"), "{got}");
+        assert!(got.starts_with("The TypeScript of the workspace"), "{got}");
+    }
+
+    #[test]
+    fn any_other_reason_is_left_as_it_is() {
+        assert_eq!(start_reason("timed out".to_owned()), "timed out");
     }
 }
