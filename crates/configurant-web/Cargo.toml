@@ -15,7 +15,7 @@ configurant = { version = "0.15.5", path = "../.." }
 httpant = "0.10.10"
 getrandom = "0.4.4"
 serde_json = "1.0.157"
-thiserror = "2.0.21"
+thiserror = "2.0.24"
 tokio = { version = "1.55.0", default-features = false, features = ["rt-multi-thread", "sync", "time"] }
 
 [dev-dependencies]

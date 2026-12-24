@@ -12,7 +12,7 @@ categories = ["config"]
 
 [dependencies]
 configurant = { version = "0.15.5", path = "../.." }
-thiserror = "2.0.21"
+thiserror = "2.0.24"
 zeroize = "1.9.2"
 
 [dev-dependencies]

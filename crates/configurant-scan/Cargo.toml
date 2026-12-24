@@ -29,7 +29,7 @@ clap = { version = "4.6.10", features = ["derive"] }
 configurant = { version = "0.15.5", path = "../.." }
 lsp-bridge = "0.4.7"
 lsp-types = "0.97"
-thiserror = "2.0.21"
+thiserror = "2.0.24"
 tokio = { version = "1.55.0", default-features = false, features = ["rt", "rt-multi-thread", "time"] }
 url = "2.5.9"
 toml = "1.2.3"
