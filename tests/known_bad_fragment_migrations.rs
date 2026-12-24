@@ -224,3 +224,36 @@ fn a_migrated_secret_never_reaches_a_change_line_or_an_error() {
     let e = s.migrate(clash, Some(1)).expect_err("collision");
     assert!(!e.to_string().contains("hunter2"));
 }
+
+#[test]
+fn carrying_a_mount_back_refuses_a_file_newer_than_the_mount() {
+    // Mutation pass 2026-12-21: the newer-than-the-mount comparison of `migrate_mount_back` survived.
+    let s = schema();
+    let newer = "[webhost]\nconfig_version = 3\n";
+    assert!(
+        matches!(
+            s.migrate_mount_back(newer, "webhost", 1),
+            Err(MigrateError::MountNewer {
+                found: 3,
+                current: 2,
+                ..
+            })
+        ),
+        "a file newer than the mount is refused by name"
+    );
+}
+
+#[test]
+fn a_step_without_operations_still_writes_the_new_version() {
+    // Mutation pass 2026-12-21: the "nothing to do" test of `finish` survived.
+    let app2 = format!("{}\n[[migration]]\nfrom = 1\nto = 2\nops = []\n", app(2));
+    let s = Schema::parse(&app2).expect("schema");
+    let m = s
+        .migrate("config_version = 1\nname = \"x\"\n", None)
+        .expect("migrates");
+    assert!(m.changes.is_empty(), "no operations, no change lines");
+    assert_eq!((m.from, m.to), (1, 2));
+    let t: toml::Table = m.text.parse().unwrap();
+    assert_eq!(t["config_version"].as_integer(), Some(2));
+    assert_eq!(t["name"].as_str(), Some("x"));
+}

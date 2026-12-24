@@ -267,3 +267,19 @@ fn a_session_has_a_debug_form_that_names_itself() {
     let shown = format!("{session:?}");
     assert!(shown.contains("Session") && shown.contains("staged"));
 }
+
+#[test]
+fn a_confirmation_lists_the_changes_in_schema_order() {
+    let (s, m) = (schema(), modules());
+    let c = config(&s, &m);
+    let mut session = Session::new(&c, Some(&m));
+    session.stage("log.level", "debug").unwrap();
+    session.stage("server.port", "9001").unwrap();
+    let confirmed = session.review().confirm();
+    let changes = confirmed.changes();
+    assert_eq!(changes.len(), 2, "both staged changes are confirmed");
+    assert_eq!(changes[0].key, "server.port");
+    assert_eq!(changes[0].to, "9001");
+    assert_eq!(changes[1].key, "log.level");
+    assert_eq!(changes[1].to, "\"debug\"");
+}
