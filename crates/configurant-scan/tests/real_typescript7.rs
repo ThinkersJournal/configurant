@@ -92,8 +92,13 @@ fn typescript_7_confirms_process_env_and_rejects_a_look_alike() {
         "run `npm ci --ignore-scripts` in tests/node7"
     );
     let args = ["--lsp".to_owned(), "-stdio".to_owned()];
-    let mut ls = LspResolver::start(&tsc.to_string_lossy(), &args, &dir, Duration::from_secs(180))
-        .expect("the language server must start");
+    let mut ls = LspResolver::start(
+        &tsc.to_string_lossy(),
+        &args,
+        &dir,
+        Duration::from_secs(180),
+    )
+    .expect("the language server must start");
     let p = scan_lang(
         &dir,
         &Schema::parse(SCHEMA).unwrap(),
