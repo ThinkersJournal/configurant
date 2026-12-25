@@ -1,0 +1,9 @@
+{
+  "name": "configurant-scan-test-servers-ts7",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
+  }
+}
