@@ -392,7 +392,7 @@ The five remaining root files had no mutation pass. `src/module.rs` ran on its o
 
 | File | Mutants | Caught | Killed by a new test | Survivors | Unviable | Timeout |
 | --- | --- | --- | --- | --- | --- | --- |
-| `src/module.rs` | 26 | 16 | 6 | 2 | 2 | 0 |
+| `src/module.rs` | 26 | 16 | 5 | 3 | 2 | 0 |
 | `src/main.rs` | 19 | 13 | 4 | 0 | 2 | 0 |
 | `src/lib.rs` | 7 | 7 | 0 | 0 | 0 | 0 |
 | `src/persistant.rs` | 17 | 14 | 0 | 0 | 3 | 0 |
@@ -402,10 +402,13 @@ The four-file run: 185 mutants, 151 caught, 29 unviable, 4 missed, 1 timeout. Th
 
 Each missed mutant has a test that passes on the code as it is and fails with the mutant applied (run through the build slot, in a copy of the tree):
 
-- `module.rs` 119:9 (`validate_all` returning a fixed vector, five variants): `a_module_without_a_cross_key_rule_reports_no_key_at_fault` fails; 234:87 (the `a != b` guard in `ChoiceList::on_change` replaced by `true`): `a_choice_list_plans_nothing_for_a_value_that_did_not_change` fails. Both are in `tests/mutation_pass_root_module.rs`.
+- `module.rs` 119:9 (`validate_all` returning a vector with an entry, four variants): `a_module_without_a_cross_key_rule_reports_no_key_at_fault` fails; 234:87 (the `a != b` guard in `ChoiceList::on_change` replaced by `true`): `a_choice_list_plans_nothing_for_a_value_that_did_not_change` fails. Both are in `tests/mutation_pass_root_module.rs`.
 - `main.rs` 160:26 (`!=` to `==`), 163:25 and 164:25 (the `Copy` and `Verify` arms deleted): `a_transfer_says_when_it_copies_and_when_it_checks_the_copy` fails; 230:44 (`&&` to `||` in `load_schema_with`): `a_mount_with_an_empty_name_or_an_empty_file_is_not_name_equals_file` fails. Both are in `tests/mutation_pass_root_main.rs`.
 
-Two survivors in `module.rs` are equivalent mutants (reasoned, not proven):
+Three survivors in `module.rs` are equivalent mutants (reasoned, not proven):
 
 - 97:9 (`interface_version` returning 1): the trait default already returns `MIN_INTERFACE_VERSION`, which is 1.
+- 119:9 with `vec![]` (`validate_all` returning an empty vector): the original body is `Vec::new()`.
 - 125:9 (`on_change` returning `Default::default()`): the original body is `Plan::default()`.
+
+After the tests: the rerun of `src/module.rs` on commit d11fdff (the tests of this file on it) lists 26 mutants: 21 caught, 3 missed (97:9, 119:9 with `vec![]`, 125:9, the three equivalent ones above), 2 unviable.
