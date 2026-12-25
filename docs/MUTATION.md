@@ -412,3 +412,5 @@ Three survivors in `module.rs` are equivalent mutants (reasoned, not proven):
 - 125:9 (`on_change` returning `Default::default()`): the original body is `Plan::default()`.
 
 After the tests: the rerun of `src/module.rs` on commit d11fdff (the tests of this file on it) lists 26 mutants: 21 caught, 3 missed (97:9, 119:9 with `vec![]`, 125:9, the three equivalent ones above), 2 unviable.
+
+After the tests: the rerun of `src/main.rs` on commit adb544b lists 19 mutants: 17 caught, 0 missed, 2 unviable.
