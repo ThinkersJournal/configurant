@@ -385,3 +385,27 @@ Two survivors are equivalent mutants:
 
 - `edit.rs` 413:19 (the `NotFound` guard in `save_with_backup` replaced by `true`): any other error reading the file's metadata also stops the save, because the temporary file beside it cannot be created either. The refusal is the same; only the operating system's error text differs.
 - `keycheck.rs` 74:59 (`i + 1` to `i * 1` when recording where lines start): a line then starts at its newline character instead of just after it. A `.` is never the newline, so the line number of every call and the text tested for `//` are unchanged.
+
+## Root crate, PR 14 (2026-12-25: `module`, `main`, `lib`, `persistant`, `schema`)
+
+The five remaining root files had no mutation pass. `src/module.rs` ran on its own and the other four in one run, each with `--all-features --jobs 1 --timeout-multiplier 3`, on commit 573a8d3 (`origin/main` when they started).
+
+| File | Mutants | Caught | Killed by a new test | Survivors | Unviable | Timeout |
+| --- | --- | --- | --- | --- | --- | --- |
+| `src/module.rs` | 26 | 16 | 6 | 2 | 2 | 0 |
+| `src/main.rs` | 19 | 13 | 4 | 0 | 2 | 0 |
+| `src/lib.rs` | 7 | 7 | 0 | 0 | 0 | 0 |
+| `src/persistant.rs` | 17 | 14 | 0 | 0 | 3 | 0 |
+| `src/schema.rs` | 142 | 117 | 0 | 0 | 24 | 1 |
+
+The four-file run: 185 mutants, 151 caught, 29 unviable, 4 missed, 1 timeout. The timeout is `schema.rs` 824:19 (`+=` to `*=` in `effective_steps`): the section-id numbering never advances, the loop does not end, and `colliding_section_titles_get_numbered_step_ids` catches it as a hang.
+
+Each missed mutant has a test that passes on the code as it is and fails with the mutant applied (run through the build slot, in a copy of the tree):
+
+- `module.rs` 119:9 (`validate_all` returning a fixed vector, five variants): `a_module_without_a_cross_key_rule_reports_no_key_at_fault` fails; 234:87 (the `a != b` guard in `ChoiceList::on_change` replaced by `true`): `a_choice_list_plans_nothing_for_a_value_that_did_not_change` fails. Both are in `tests/mutation_pass_root_module.rs`.
+- `main.rs` 160:26 (`!=` to `==`), 163:25 and 164:25 (the `Copy` and `Verify` arms deleted): `a_transfer_says_when_it_copies_and_when_it_checks_the_copy` fails; 230:44 (`&&` to `||` in `load_schema_with`): `a_mount_with_an_empty_name_or_an_empty_file_is_not_name_equals_file` fails. Both are in `tests/mutation_pass_root_main.rs`.
+
+Two survivors in `module.rs` are equivalent mutants (reasoned, not proven):
+
+- 97:9 (`interface_version` returning 1): the trait default already returns `MIN_INTERFACE_VERSION`, which is 1.
+- 125:9 (`on_change` returning `Default::default()`): the original body is `Plan::default()`.
