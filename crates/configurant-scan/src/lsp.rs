@@ -17,10 +17,12 @@ const READY_GRACE: Duration = Duration::from_secs(3);
 
 /// The reason a server gave for failing to start, with the fix appended when it is one we know: the
 /// TypeScript language server needs a `typescript` package that ships `tsserver.js` (version 5; version 7
-/// does not).
+/// does not, and runs its own server instead).
 fn start_reason(reason: String) -> String {
     if reason.contains("provides no tsserver.js") {
-        format!("{reason} (install TypeScript 5 beside the project: npm install typescript@5)")
+        format!(
+            "{reason} (install TypeScript 5 beside the project: npm install typescript@5; or scan with TypeScript 7's own server: --server <tsc> --server-arg=--lsp --server-arg=-stdio)"
+        )
     } else {
         reason
     }
@@ -165,7 +167,8 @@ mod start_reason_tests {
             "The TypeScript of the workspace (TypeScript 7.1.2) provides no tsserver.js. Exiting."
                 .to_owned(),
         );
-        assert!(got.ends_with("npm install typescript@5)"), "{got}");
+        assert!(got.contains("npm install typescript@5;"), "{got}");
+        assert!(got.ends_with("--server-arg=-stdio)"), "{got}");
         assert!(got.starts_with("The TypeScript of the workspace"), "{got}");
     }
 

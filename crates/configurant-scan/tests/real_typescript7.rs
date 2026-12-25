@@ -139,3 +139,27 @@ fn a_missing_typescript_7_server_is_a_start_error_naming_it() {
         _ => panic!("a missing server must be a start error"),
     }
 }
+
+/// The documented command line: `--server <tsc> --server-arg=--lsp --server-arg=-stdio` scans on TypeScript 7.
+#[test]
+fn the_documented_command_line_scans_on_typescript_7() {
+    let dir = project("cli");
+    std::fs::write(dir.join("configurant.toml"), SCHEMA).unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_configurant-scan"))
+        .arg(dir.join("configurant.toml"))
+        .arg("--root")
+        .arg(&dir)
+        .args(["--lang", "typescript", "--wait", "180", "--server"])
+        .arg(native_tsc())
+        .args(["--server-arg=--lsp", "--server-arg=-stdio"])
+        .output()
+        .unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    let shown = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert_eq!(out.status.code(), Some(0), "the scan completes");
+    assert!(
+        shown.contains("REAL_HOST") && shown.contains("REAL_TOKEN"),
+        "both reads are proposed"
+    );
+    assert!(!shown.contains("OWN_THING"), "the look-alike is not");
+}
