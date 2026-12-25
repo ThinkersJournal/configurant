@@ -523,6 +523,80 @@ fn to_usize(n: u64) -> usize {
     usize::try_from(n).unwrap_or(usize::MAX)
 }
 
+/// A transfer ready to run off the UI thread (feature `persistant-blocking`): the module, the two ends, the
+/// needs and the options, owned. A front end returns one from its event handling, runs [`Self::run`] on a
+/// worker thread, and hands the result back.
+#[cfg(feature = "persistant-blocking")]
+#[derive(Debug)]
+pub struct TransferJob {
+    module: PersistantModule,
+    from: TransferEnd,
+    to: TransferEnd,
+    needs: Needs,
+    options: TransferOptions,
+    progress: Option<ProgressCell>,
+}
+
+#[cfg(feature = "persistant-blocking")]
+impl TransferJob {
+    /// Gather everything one transfer needs; no progress cell yet.
+    pub fn new(
+        module: PersistantModule,
+        from: TransferEnd,
+        to: TransferEnd,
+        needs: Needs,
+        options: TransferOptions,
+    ) -> Self {
+        TransferJob {
+            module,
+            from,
+            to,
+            needs,
+            options,
+            progress: None,
+        }
+    }
+
+    /// Have [`Self::run`] write its progress into `cell`, which the front end reads while the job runs.
+    #[must_use]
+    pub fn with_progress(mut self, cell: ProgressCell) -> Self {
+        self.progress = Some(cell);
+        self
+    }
+
+    /// The source backend's id.
+    pub fn from_id(&self) -> &str {
+        &self.from.id
+    }
+
+    /// The target backend's id.
+    pub fn to_id(&self) -> &str {
+        &self.to.id
+    }
+
+    /// Run it, blocking the calling thread until it finishes.
+    pub fn run(self) -> Result<TransferReport, TransferError> {
+        match self.progress.clone() {
+            Some(cell) => self.run_with_progress(&mut |p| cell.set(p)),
+            None => self.run_with_progress(&mut |_| {}),
+        }
+    }
+
+    /// As [`Self::run`], calling `progress` on the worker thread as the work goes.
+    pub fn run_with_progress(
+        self,
+        progress: &mut dyn FnMut(TransferProgress),
+    ) -> Result<TransferReport, TransferError> {
+        self.module.transfer_blocking_with_progress(
+            &self.from,
+            &self.to,
+            &self.needs,
+            &self.options,
+            progress,
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -603,79 +677,5 @@ mod tests {
     #[test]
     fn a_path_endpoint_hides_nothing() {
         assert!(secrets_of(&Endpoint::path("/data/x")).is_empty());
-    }
-}
-
-/// A transfer ready to run off the UI thread (feature `persistant-blocking`): the module, the two ends, the
-/// needs and the options, owned. A front end returns one from its event handling, runs [`Self::run`] on a
-/// worker thread, and hands the result back.
-#[cfg(feature = "persistant-blocking")]
-#[derive(Debug)]
-pub struct TransferJob {
-    module: PersistantModule,
-    from: TransferEnd,
-    to: TransferEnd,
-    needs: Needs,
-    options: TransferOptions,
-    progress: Option<ProgressCell>,
-}
-
-#[cfg(feature = "persistant-blocking")]
-impl TransferJob {
-    /// Gather everything one transfer needs; no progress cell yet.
-    pub fn new(
-        module: PersistantModule,
-        from: TransferEnd,
-        to: TransferEnd,
-        needs: Needs,
-        options: TransferOptions,
-    ) -> Self {
-        TransferJob {
-            module,
-            from,
-            to,
-            needs,
-            options,
-            progress: None,
-        }
-    }
-
-    /// Have [`Self::run`] write its progress into `cell`, which the front end reads while the job runs.
-    #[must_use]
-    pub fn with_progress(mut self, cell: ProgressCell) -> Self {
-        self.progress = Some(cell);
-        self
-    }
-
-    /// The source backend's id.
-    pub fn from_id(&self) -> &str {
-        &self.from.id
-    }
-
-    /// The target backend's id.
-    pub fn to_id(&self) -> &str {
-        &self.to.id
-    }
-
-    /// Run it, blocking the calling thread until it finishes.
-    pub fn run(self) -> Result<TransferReport, TransferError> {
-        match self.progress.clone() {
-            Some(cell) => self.run_with_progress(&mut |p| cell.set(p)),
-            None => self.run_with_progress(&mut |_| {}),
-        }
-    }
-
-    /// As [`Self::run`], calling `progress` on the worker thread as the work goes.
-    pub fn run_with_progress(
-        self,
-        progress: &mut dyn FnMut(TransferProgress),
-    ) -> Result<TransferReport, TransferError> {
-        self.module.transfer_blocking_with_progress(
-            &self.from,
-            &self.to,
-            &self.needs,
-            &self.options,
-            progress,
-        )
     }
 }

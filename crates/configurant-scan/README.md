@@ -32,7 +32,7 @@ the new one, and refuses to run if that `.bak` already exists. `--lang` is `rust
 is how long it waits for the server (`--help` lists the rest).
 
 Each language needs its server installed and on the PATH, which this crate does not install: `rust-analyzer` (and a `Cargo.toml` in the
-project, or it resolves nothing and the run ends partial), `pyright-langserver`, `typescript-language-server`.
+project, or it resolves nothing and the run ends partial), `pyright-langserver`, `typescript-language-server`. The TypeScript scan also needs TypeScript 5 beside the project (`npm install typescript@5`): TypeScript 7 has no `tsserver.js`, and the server then stops at start-up.
 
 Exit code 0 complete, 2 partial (the server could not resolve every call, or a file was not scanned), 1 error.
 

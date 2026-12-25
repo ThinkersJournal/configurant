@@ -82,7 +82,7 @@ A complete program, with each error explained, is in the [user guide](https://gi
 
 `cargo install configurant-scan` (a separate install). Start with a `configurant.toml` holding only the `[project]`
 table, install the language server (`rust-analyzer`; `pyright-langserver` for Python; `typescript-language-server`,
-with `@types/node` in the project, for TypeScript), then:
+with `@types/node` and TypeScript 5 (`npm install typescript@5`) in the project, for TypeScript), then:
 
 ```
 configurant-scan configurant.toml --root . --lang python                      # prints proposals
