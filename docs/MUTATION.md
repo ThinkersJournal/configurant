@@ -414,3 +414,9 @@ Three survivors in `module.rs` are equivalent mutants (reasoned, not proven):
 After the tests: the rerun of `src/module.rs` on commit d11fdff (the tests of this file on it) lists 26 mutants: 21 caught, 3 missed (97:9, 119:9 with `vec![]`, 125:9, the three equivalent ones above), 2 unviable.
 
 After the tests: the rerun of `src/main.rs` on commit adb544b lists 19 mutants: 17 caught, 0 missed, 2 unviable.
+
+## Scan language-server resolver, `crates/configurant-scan/src/lsp.rs`
+
+Run on `be6c7f2` (the file's code changed last in the `start_reason` hint of #170 and #171). 16 mutants: 12 caught, 0 missed, 1 timeout, 3 unviable. After the tests: rerun listed 16, caught 12, missed 0; there is nothing to add to the tests.
+
+The one timeout is `lsp.rs` 137:32 (`||` to `&&` in the deadline test of `LspResolver::definition`). With it, a server that never answers is never given up on: the loop passes its deadline and sleeps again forever. The tests detect it only by hitting the time limit, so it is the "mutant itself loops forever" kind and needs no test.
