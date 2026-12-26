@@ -97,3 +97,67 @@ fn another_types_value_rows_and_explain_with_a_literal_are_reported_as_ours() {
         "all three are reported"
     );
 }
+
+const README: &str = include_str!("../README.md");
+
+#[test]
+fn config_value_is_an_option_and_the_readme_says_so() {
+    let schema = Schema::parse(
+        r#"
+[project]
+name = "demo"
+version = "0.1.0"
+summary = "a demo"
+schema_version = 1
+
+[[value]]
+key = "api.token"
+type = "string"
+secret = true
+env = "API_TOKEN"
+description = "API token"
+"#,
+    )
+    .expect("the schema is valid");
+    let unset = Loader::new(&schema).build().expect("a secret may be unset");
+    assert!(unset.value("api.token").is_none(), "no layer set it");
+    let env = std::collections::BTreeMap::from([("API_TOKEN".to_owned(), "x-1".to_owned())]);
+    let set = Loader::new(&schema)
+        .env(env)
+        .build()
+        .expect("the secret is set");
+    let shown = set.value("api.token").expect("a layer set it");
+    assert_eq!(format!("{shown}"), "<redacted>");
+    assert_eq!(format!("{shown:?}"), "<redacted>");
+    let line = README
+        .lines()
+        .find(|l| l.contains("config.value(\"api.token\")"))
+        .expect("the README shows the call");
+    assert!(
+        line.contains("`Option<ConfigValue>`"),
+        "the README names the return type, `Option<ConfigValue>`"
+    );
+}
+
+#[test]
+fn keys_with_a_source_directory_that_does_not_exist_exits_2() {
+    let dir = std::env::temp_dir().join(format!("configurant-readme-keys-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("a temp dir");
+    let schema_path = dir.join("configurant.toml");
+    std::fs::write(&schema_path, SCHEMA).expect("the schema is written");
+    let out = Command::new(env!("CARGO_BIN_EXE_configurant"))
+        .arg("keys")
+        .arg(&schema_path)
+        .arg(dir.join("no-such-dir"))
+        .output()
+        .expect("the binary runs");
+    assert_eq!(
+        out.status.code(),
+        Some(2),
+        "an unreadable directory is exit 2"
+    );
+    assert!(
+        README.contains("the source directory, which must exist"),
+        "the README says the source directory must exist"
+    );
+}

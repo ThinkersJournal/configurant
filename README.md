@@ -62,7 +62,7 @@ if let Ok(text) = std::fs::read_to_string("app.toml") {
 let config = loader.build()?;
 let port: i64 = config.get("server.port")?;
 let token: String = config.get("api.token")?; // an error if API_TOKEN is not set
-let shown = config.value("api.token"); // a `ConfigValue`: `Debug` and `Display` show `<redacted>` for a secret; `.expose()` gives the `Value`
+let shown = config.value("api.token"); // an `Option<ConfigValue>` (`None` when no layer set the key): `Debug` and `Display` show `<redacted>` for a secret; `.expose()` gives the `Value`
 println!("{}", config.explain("server.port")?); // every layer, and which one won
 ```
 
@@ -122,7 +122,7 @@ DEMO_PORT=9000 configurant explain examples/configurant.toml server.port -- --po
 let settings: Settings = config.deserialize()?; // Settings: your own #[derive(Deserialize)] struct
 ```
 
-Key check (`configurant keys examples/configurant.toml src`: the schema, then the source directory; or `configurant::keycheck` from a `build.rs`): finds
+Key check (`configurant keys examples/configurant.toml src`: the schema, then the source directory, which must exist; or `configurant::keycheck` from a `build.rs`): finds
 Rust code that asks for a key the schema does not define. Known limits: it matches source text, so it sees only
 `.get::<T>("k")`, `.value("k")`, `.rows("k")` and `.explain("k")` with a plain string literal; a key read through a
 helper function (`fn setting(c: &Config, k: &str) { c.get::<u16>(k) }`, called as `setting(c, "server.prot")`) is

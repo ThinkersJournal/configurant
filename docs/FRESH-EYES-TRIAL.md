@@ -194,3 +194,18 @@ reverted), `r` (the review listed the change), `y` (the change was written; a se
 found the word in a file made on purpose). Verdict: yes, the example and the key line were enough to start and edit a number. The gaps it named, now
 in the README: Tab fills the prompt and Esc cancels it, a staged value shows as `old -> new`, the first write of a new file makes no `.bak`, and the
 screen waits for a key after a write.
+
+## Registry trial of the root crate, 2026-12-26 (README at `v0.15.7`, crates.io 0.15.7)
+
+One fresh agent (Sonnet), given only the README at the `v0.15.7` tag, installed `configurant@0.15.7 --locked` from crates.io and added `configurant = "=0.15.7"` to a new crate
+(`configurant --version` printed `configurant 0.15.7`; rustc and cargo 1.100.1; `serde` 1.0.230 in both lock files). Every build went through the build queue (the install waited about 25 minutes for a slot, the other builds 6 to 7 minutes).
+
+| Step | What it ran | What it printed |
+|---|---|---|
+| Quickstart | `cargo add`, the snippet in `src/main.rs`, `cargo run --locked` | nothing, exit 0 |
+| Own project | the README's two-value schema, `app.toml` with `[server] port = 9000` | port 8000 (default), 9000 (file), 9500 (`APP_PORT`), 9100 (`--port`); `explain` lists the four layers with `<- used` on the command line; `get` of the unset secret is an error; `{:?}` and `{}` of the secret's `ConfigValue` print `<redacted>` |
+| Bool flag | `--verbose`, `--verbose=false`, `--verbose false` | `true`, `false`; `--verbose false` is `UnexpectedArgument { index: 1 }` (exit 1 in the program, exit 2 from the CLI) |
+| Reference | `check`, `describe`, `migrate` (and `--write`), `json-schema`, `project` in `env`, `wrangler` and `compose`, `project --from-env` and `--file`, `explain` with `DEMO_PORT=9000 ... -- --port 9100`, `keys` | each command ran as written against the reader's own schema (the examples do not ship with `cargo install`); `keys` printed `unknown key server.prot (did you mean server.port?)`, exit 1 |
+| Secret search | `grep` for the fake token over every output and file, `tgt` and `inst` included | 0 hits; the same search finds a planted marker; a token passed on a flag was not echoed in the error |
+
+Gaps found by reading the README while running it: `config.value("api.token")` returns an `Option<ConfigValue>` and the page called it a `ConfigValue`, so printing it directly did not compile; `keys` needs the source directory to exist and the page did not say so. Both are fixed in the README and pinned by `config_value_is_an_option_and_the_readme_says_so` and `keys_with_a_source_directory_that_does_not_exist_exits_2` in `tests/known_bad_readme_claims.rs` (each failed on the old text first). Not tried: `deserialize()`, `configurant-scan`, `configurant-tui` and `configurant-gui`.
