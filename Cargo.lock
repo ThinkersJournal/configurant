@@ -874,7 +874,7 @@ dependencies = [
 
 [[package]]
 name = "configurant"
-version = "0.15.6"
+version = "0.15.7"
 dependencies = [
  "clap",
  "persistant",
@@ -891,7 +891,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-gui"
-version = "0.15.6"
+version = "0.15.7"
 dependencies = [
  "clap",
  "configurant",
@@ -904,7 +904,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-scan"
-version = "0.15.6"
+version = "0.15.7"
 dependencies = [
  "clap",
  "configurant",
@@ -919,7 +919,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-secretant"
-version = "0.15.6"
+version = "0.15.7"
 dependencies = [
  "configurant",
  "configurant-secrets",
@@ -929,7 +929,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-secrets"
-version = "0.15.6"
+version = "0.15.7"
 dependencies = [
  "configurant",
  "tempfile",
@@ -939,7 +939,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-tui"
-version = "0.15.6"
+version = "0.15.7"
 dependencies = [
  "clap",
  "configurant",
@@ -951,7 +951,7 @@ dependencies = [
 
 [[package]]
 name = "configurant-web"
-version = "0.15.6"
+version = "0.15.7"
 dependencies = [
  "configurant",
  "getrandom 0.4.4",
@@ -2740,9 +2740,9 @@ dependencies = [
 
 [[package]]
 name = "lsp-bridge"
-version = "0.4.7"
+version = "0.4.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5be8967f652bf779ac409239c0b9be1db5d42ede8b07ca2cc85b440431bd4f85"
+checksum = "41c37547925ffb9447bddb10b9b8b2bd3dc2b894c6d315b8e4a9ed4717ed168a"
 dependencies = [
  "async-trait",
  "dashmap",

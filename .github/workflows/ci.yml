@@ -38,6 +38,10 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: crates/configurant-scan/tests/node
 
+      - name: Install TypeScript 7's language server
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: crates/configurant-scan/tests/node7
+
       - name: cargo fmt --check
         run: cargo fmt --check
 
