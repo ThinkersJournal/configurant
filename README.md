@@ -122,6 +122,8 @@ DEMO_PORT=9000 configurant explain examples/configurant.toml server.port -- --po
 let settings: Settings = config.deserialize()?; // Settings: your own #[derive(Deserialize)] struct
 ```
 
+With `deserialize`, the secret arrives in your struct as plain text; an unset key is a `Deserialize` error naming the missing field (a field that can be unset is an `Option` or has `#[serde(default)]`).
+
 Key check (`configurant keys examples/configurant.toml src`: the schema, then the source directory, which must exist; or `configurant::keycheck` from a `build.rs`): finds
 Rust code that asks for a key the schema does not define. Known limits: it matches source text, so it sees only
 `.get::<T>("k")`, `.value("k")`, `.rows("k")` and `.explain("k")` with a plain string literal; a key read through a

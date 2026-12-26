@@ -161,3 +161,56 @@ fn keys_with_a_source_directory_that_does_not_exist_exits_2() {
         "the README says the source directory must exist"
     );
 }
+
+#[test]
+fn deserialize_hands_a_secret_to_your_struct_and_an_unset_key_is_a_missing_field() {
+    #[derive(serde::Deserialize)]
+    struct Settings {
+        api: Api,
+    }
+    #[derive(serde::Deserialize)]
+    struct Api {
+        token: String,
+    }
+    let schema = Schema::parse(
+        r#"
+[project]
+name = "demo"
+version = "0.1.0"
+summary = "a demo"
+schema_version = 1
+
+[[value]]
+key = "api.token"
+type = "string"
+secret = true
+env = "API_TOKEN"
+description = "API token"
+"#,
+    )
+    .expect("the schema is valid");
+    let env = std::collections::BTreeMap::from([("API_TOKEN".to_owned(), "x-1".to_owned())]);
+    let set = Loader::new(&schema).env(env).build().expect("set");
+    let settings: Settings = set.deserialize().expect("the struct is filled");
+    assert_eq!(
+        settings.api.token, "x-1",
+        "the secret arrives as plain text"
+    );
+    let unset = Loader::new(&schema).build().expect("a secret may be unset");
+    let err = unset
+        .deserialize::<Settings>()
+        .err()
+        .expect("an unset key is a missing field");
+    assert!(
+        matches!(err, ConfigError::Deserialize { .. }),
+        "a Deserialize error"
+    );
+    assert!(
+        README.contains("the secret arrives in your struct as plain text"),
+        "the README says the secret is plain text in the struct"
+    );
+    assert!(
+        README.contains("an unset key is a `Deserialize` error naming the missing field"),
+        "the README says an unset key is a missing-field error"
+    );
+}
