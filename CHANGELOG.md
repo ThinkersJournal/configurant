@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.7 — the TypeScript scan runs on TypeScript 7's own language server
+
+`configurant-scan --lang typescript` scans on TypeScript 7's own language server when pointed at it: `--server node_modules/@typescript/typescript-<os>-<arch>/lib/tsc --server-arg=--lsp --server-arg=-stdio`. It needs `lsp-bridge` 0.4.9, whose initialize request holds no `null` (TypeScript 7's server refuses one). A scan of a small TypeScript project on `typescript@7.1.2` confirms `process.env.X` against `@types/node` and rejects a look-alike. The start error of `typescript-language-server` on TypeScript 7 names both ways out: `npm install typescript@5`, or TypeScript 7's own server. The READMEs say so, and `tests/real_typescript7.rs` runs the scan on the library and on the documented command line.
+
 ## 0.15.6 — the TypeScript scan names the TypeScript 5 requirement; tests pin three README statements
 
 When the TypeScript language server stops at start-up because the project's `typescript` package has no `tsserver.js` (TypeScript 7), `configurant-scan` appends the fix to the error: `npm install typescript@5`. The root README and the `configurant-scan` README say the TypeScript scan needs TypeScript 5. Checked with a scan of a small TypeScript project: `typescript@5` gives its three proposals and exit 0.
