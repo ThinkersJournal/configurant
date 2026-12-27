@@ -214,3 +214,27 @@ description = "API token"
         "the README says an unset key is a missing-field error"
     );
 }
+
+#[test]
+fn the_first_snippet_says_what_its_schema_is() {
+    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"))
+        .expect("the README is readable");
+    assert!(
+        readme.contains("schema is the inline TOML above"),
+        "the README does not say what the first snippet's schema is"
+    );
+    assert!(
+        readme.contains("one value, `server.port`, default `8080`"),
+        "the README does not name the first snippet's one value"
+    );
+}
+
+#[test]
+fn the_readme_names_the_ci_step_that_runs_the_first_snippet() {
+    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"))
+        .expect("the README is readable");
+    assert!(
+        readme.contains("the `cargo test` step of the `build-test` job calls its `main`"),
+        "the README does not name the CI step that runs the first snippet"
+    );
+}
