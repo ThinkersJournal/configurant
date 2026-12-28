@@ -15,5 +15,8 @@ configurant = { version = "0.15.9", path = "../.." }
 thiserror = "2.0.27"
 zeroize = "1.9.2"
 
+[target.'cfg(windows)'.dependencies]
+configurant-winacl = { version = "0.15.9", path = "../configurant-winacl" }
+
 [dev-dependencies]
 tempfile = "3.27.0"

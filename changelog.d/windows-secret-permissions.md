@@ -1,0 +1,3 @@
+kind: **BREAKING**: the `file` secret source checks permissions on Windows
+---
+On Windows a secret file that an account other than its owner, the current user, `SYSTEM` or `Administrators` may read, change or take over is now refused (`access denied`), as a group- or world-readable file already is on Unix; so is a file with no access list. There is no opt-out. Fix a refused file with `icacls <file> /inheritance:r /grant:r <you>:F`. The `unsafe` code is in a new Windows-only crate, `configurant-winacl`. Verified by tests that grant access to `Everyone`, `Users` and `Authenticated Users`, remove the access list, and read a file granted only to app containers.

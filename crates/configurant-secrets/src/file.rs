@@ -114,6 +114,12 @@ fn read_private(path: &Path, allow_empty: bool) -> Result<SecretValue, SourceFai
             return Err(SourceFailure::Denied);
         }
     }
+    #[cfg(windows)]
+    {
+        if configurant_winacl::others_have_access(&file).map_err(|_| SourceFailure::Denied)? {
+            return Err(SourceFailure::Denied);
+        }
+    }
     let mut bytes = Zeroizing::new(Vec::new());
     file.take(FileSource::MAX_BYTES as u64 + 1)
         .read_to_end(&mut bytes)

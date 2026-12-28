@@ -938,6 +938,7 @@ name = "configurant-secrets"
 version = "0.15.9"
 dependencies = [
  "configurant",
+ "configurant-winacl",
  "tempfile",
  "thiserror 2.0.27",
  "zeroize",
@@ -966,6 +967,14 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.27",
  "tokio",
+]
+
+[[package]]
+name = "configurant-winacl"
+version = "0.15.9"
+dependencies = [
+ "tempfile",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

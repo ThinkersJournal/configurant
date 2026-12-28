@@ -25,7 +25,32 @@ fn private(path: &Path) {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).unwrap();
 }
 
-#[cfg(not(unix))]
+/// The current user only, whatever the temporary directory would hand down.
+#[cfg(windows)]
+fn private(path: &Path) {
+    let me = format!(
+        "{}\\{}:F",
+        std::env::var("USERDOMAIN").unwrap(),
+        std::env::var("USERNAME").unwrap()
+    );
+    icacls(path, &["/inheritance:r", "/grant:r", &me]);
+}
+
+#[cfg(windows)]
+fn icacls(path: &Path, args: &[&str]) {
+    let out = std::process::Command::new("icacls")
+        .arg(path)
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "icacls: {}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+}
+
+#[cfg(not(any(unix, windows)))]
 fn private(_path: &Path) {}
 
 fn schema_for(reference: &str) -> Schema {
@@ -269,5 +294,68 @@ fn a_secret_loaded_from_a_file_is_redacted_everywhere_and_failures_never_carry_i
         assert!(!shown.contains(CANARY));
         assert!(!shown.contains(&d.path().display().to_string()), "no path");
         assert!(shown.contains("api.token") && shown.contains(reference));
+    }
+}
+
+/// A private file with one extra entry for `grant` (a SID, so the test does not depend on the system's language).
+#[cfg(windows)]
+fn fetch_with_grant(grant: &str) -> Result<String, SourceFailure> {
+    let d = tempfile::tempdir().unwrap();
+    put(d.path(), "s", CANARY.as_bytes());
+    icacls(&d.path().join("s"), &["/grant", grant]);
+    fetch(d.path(), "s")
+}
+
+#[cfg(windows)]
+#[test]
+fn a_file_only_its_owner_system_and_administrators_may_read_is_read() {
+    let d = tempfile::tempdir().unwrap();
+    put(d.path(), "s", CANARY.as_bytes());
+    assert!(fetch(d.path(), "s").is_ok_and(|s| s == CANARY));
+    // SYSTEM and Administrators.
+    icacls(
+        &d.path().join("s"),
+        &["/grant", "*S-1-5-18:F", "/grant", "*S-1-5-32-544:F"],
+    );
+    assert!(fetch(d.path(), "s").is_ok_and(|s| s == CANARY));
+}
+
+#[cfg(windows)]
+#[test]
+fn a_file_another_account_may_read_is_refused() {
+    // Everyone, the Users group, Authenticated Users.
+    for grant in ["*S-1-1-0:R", "*S-1-5-32-545:R", "*S-1-5-11:R"] {
+        assert!(
+            fetch_with_grant(grant) == Err(SourceFailure::Denied),
+            "{grant}"
+        );
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn a_file_another_account_may_change_or_take_over_is_refused() {
+    // Write data, change the permissions, take ownership: none of them may be left to another group.
+    for grant in [
+        "*S-1-5-32-545:(WD)",
+        "*S-1-5-32-545:(WDAC)",
+        "*S-1-5-32-545:(WO)",
+    ] {
+        assert!(
+            fetch_with_grant(grant) == Err(SourceFailure::Denied),
+            "{grant}"
+        );
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn a_grant_that_gives_no_access_to_the_content_is_not_refused() {
+    // Read the attributes only; and everything, to app containers, which lets no other account in.
+    for grant in ["*S-1-5-32-545:(RA)", "*S-1-15-2-1:F"] {
+        assert!(
+            fetch_with_grant(grant).is_ok_and(|s| s == CANARY),
+            "{grant}"
+        );
     }
 }

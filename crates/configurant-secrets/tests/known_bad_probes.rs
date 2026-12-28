@@ -14,6 +14,21 @@ const CANARY: &str = "hunter2-canary";
 fn put(dir: &Path, name: &str, bytes: &[u8]) {
     let path = dir.join(name);
     std::fs::write(&path, bytes).unwrap();
+    // ... and one another account may read on Windows, which a temporary directory may hand down.
+    #[cfg(windows)]
+    {
+        let me = format!(
+            "{}\\{}:F",
+            std::env::var("USERDOMAIN").unwrap(),
+            std::env::var("USERNAME").unwrap()
+        );
+        let done = std::process::Command::new("icacls")
+            .arg(&path)
+            .args(["/inheritance:r", "/grant:r", &me])
+            .output()
+            .unwrap();
+        assert!(done.status.success());
+    }
     // The source refuses a group- or world-readable file on Unix.
     #[cfg(unix)]
     {

@@ -48,8 +48,8 @@ A source returns only a `SecretValue` or a failure kind (`NotFound`, `Denied`, `
 in an error, so no error carries what a source received. A source that does not answer in time is `TimedOut`. `SourceFailure` implements `Display` (and `Debug`), and so does `ResolveErrors`, which names each key and kind. `resolve` refuses a name that is not bare (`../x`, `sub/x`, an absolute path) before any fetch, as `ResolveError::BadReference` ("has a reference `../x` that source `file` does not accept"); a missing file is `NotFound`, text that is too large or not UTF-8 is `Invalid`, and `FileSource` itself answers `Denied` if it is asked for a name that is not bare.
 One source is built in, `FileSource` (`source = "file:<name>"`): it reads `<name>` from the directory named by
 `CONFIGURANT_SECRETS_DIR`, a bare file name only, at most 64 KiB of UTF-8, a symlink only if it stays inside the
-directory, and on Unix only a file with no group or other permission bits. An empty file is refused as `Empty` unless `FileSource::allow_empty(true)` or `CONFIGURANT_ALLOW_EMPTY_SECRETS=1`. Windows has no permission check; see
-`docs/SECRET-SOURCES.md` section 4a. The vault wrapper already delivers an environment variable, so there is no `vault`
+directory, and on Unix only a file with no group or other permission bits. An empty file is refused as `Empty` unless `FileSource::allow_empty(true)` or `CONFIGURANT_ALLOW_EMPTY_SECRETS=1`. On Windows a file that an account other than its owner, you, `SYSTEM` or `Administrators` may read or change is refused; see
+`docs/SECRET-SOURCES.md` section 4b. The vault wrapper already delivers an environment variable, so there is no `vault`
 source, and the SecretAnt adapter is its own crate, `configurant-secretant`.
 
 Limit: any process running as the same user can read what this process can. `SecretValue` is wiped on drop, but

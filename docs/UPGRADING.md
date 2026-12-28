@@ -25,6 +25,7 @@ Read every section above the line you are leaving.
 
 | Upgrading to | Who is affected | Do |
 |---|---|---|
+| 0.16 | Users of the `file` secret source on Windows | A secret file that an account other than its owner, you, `SYSTEM` or `Administrators` may read or change is now `access denied`. Fix the file: `icacls <file> /inheritance:r /grant:r <you>:F`. |
 | 0.15 | Code calling `Config::value` | It returns a `ConfigValue`: read the value with `.expose()` (`&Value`), and use `.is_secret()` and `.type_of()` as needed. `Config::get`, `rows` and `map` are unchanged. |
 | 0.14 | Code using `configurant::persistant` | Move your own `persistant` dependency to 0.30: `Durability`, `EndpointSpec` and `Endpoint` are re-exported from it. Read its 0.29 to 0.30 changelog entries. |
 | 0.13 | Code using `configurant::persistant` | Move your own `persistant` dependency to 0.29: `Durability`, `EndpointSpec` and `Endpoint` are re-exported from it. Read its 0.22 to 0.29 changelog entries. |
