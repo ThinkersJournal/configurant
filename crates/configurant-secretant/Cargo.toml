@@ -12,7 +12,7 @@ categories = ["config"]
 
 [dependencies]
 configurant-secrets = { version = "0.15.9", path = "../configurant-secrets" }
-secretant = "0.3.9"
+secretant = "0.3.13"
 
 [dev-dependencies]
 configurant = { version = "0.15.9", path = "../.." }
