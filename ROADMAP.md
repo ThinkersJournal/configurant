@@ -106,3 +106,11 @@ Rows needing a CireSnave call: none open (8 first looks for a way that needs no 
 |---|---|---|---|
 | 55 | The command line cannot set a value and save the file, as the terminal and window programs do | `docs/FRONT-ENDS.md` | open |
 | 56 | The terminal and window programs cannot migrate a configuration file (the application's version or one mounted fragment's) | `docs/FRONT-ENDS.md` | open |
+
+## Audit items, 2026-12-28 (pm-ants)
+
+| # | Item | Source | State | Needs |
+|---|---|---|---|---|
+| 57 | Fresh-eyes trial of the published 0.15.7 root crate | pm-ants audit 2026-12-28 | done: `docs/FRESH-EYES-TRIAL.md`, 2026-12-26 | - |
+| 58 | Raise the `secretant` floor (0.3.9 to 0.3.13) | pm-ants audit 2026-12-28 | done: with the other dependency floors | - |
+| 59 | Test the same fragment mounted twice (load, migrate, carry back) | pm-ants audit 2026-12-28 | done: `two_mounts_of_one_fragment_each_keep_their_own_marker` | - |
