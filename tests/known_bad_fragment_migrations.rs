@@ -257,3 +257,58 @@ fn a_step_without_operations_still_writes_the_new_version() {
     assert_eq!(t["config_version"].as_integer(), Some(2));
     assert_eq!(t["name"].as_str(), Some("x"));
 }
+
+#[test]
+fn two_mounts_of_one_fragment_each_keep_their_own_marker() {
+    let s = Schema::parse_with(
+        &app(1),
+        &[Mount::new("a", FRAGMENT_V2), Mount::new("b", FRAGMENT_V2)],
+    )
+    .expect("mounts");
+    // `a` is old, `b` is already current: only `a` changes.
+    let file = "[a]\nport = 1\n\n[b]\nconfig_version = 2\n\n[b.listen]\nport = 2\n";
+    // The loader names the outdated mount; it stops at the first, and one `migrate` run carries them all.
+    for (text, named) in [
+        (
+            "[a]\nconfig_version = 1\nport = 1\n\n[b]\nconfig_version = 1\nport = 2\n",
+            "a",
+        ),
+        (
+            "[a]\nconfig_version = 2\n\n[b]\nconfig_version = 1\nport = 2\n",
+            "b",
+        ),
+    ] {
+        let e = Loader::new(&s)
+            .file("app.toml", text)
+            .build()
+            .expect_err("outdated");
+        assert!(
+            e.0.iter().any(
+                |x| matches!(x, ConfigError::MountFileOutdated { mount, .. } if mount == named)
+            ),
+            "{named} is named"
+        );
+    }
+    let up = s.migrate(file, Some(1)).expect("migrates a");
+    let cfg = Loader::new(&s)
+        .file("app.toml", &up.text)
+        .build()
+        .expect("loads");
+    assert_eq!(cfg.get::<i64>("a.listen.port").unwrap(), 1);
+    assert_eq!(cfg.get::<i64>("b.listen.port").unwrap(), 2);
+    // Both old: both are carried up, and one can be carried back without the other.
+    let both = s
+        .migrate("[a]\nport = 1\n\n[b]\nport = 2\n", Some(1))
+        .expect("migrates both");
+    let t: toml::Table = both.text.parse().unwrap();
+    for (name, port) in [("a", 1), ("b", 2)] {
+        assert_eq!(t[name]["config_version"].as_integer(), Some(2), "{name}");
+        assert_eq!(t[name]["listen"]["port"].as_integer(), Some(port), "{name}");
+    }
+    let back = s.migrate_mount_back(&both.text, "b", 1).expect("back");
+    let t: toml::Table = back.text.parse().unwrap();
+    assert_eq!(t["a"]["config_version"].as_integer(), Some(2));
+    assert_eq!(t["a"]["listen"]["port"].as_integer(), Some(1));
+    assert_eq!(t["b"]["port"].as_integer(), Some(2));
+    assert!(t["b"].get("listen").is_none());
+}

@@ -73,8 +73,7 @@ documents, and a library cannot contribute keys. That is the one missing piece.
      unmarked file is not stamped**: the editor cannot know which version it is at, and stamping it current would hide
      a migration it still needs; `configurant migrate --from N` is how it gets a marker. A marker already in a file is
      never changed, and an edit that changes nothing writes nothing.
-   - **Known gap:** two mounts of the same fragment under different names each keep their own marker (it works as
-     built and is tested with one mount only).
+   - **Two mounts** of the same fragment under different names each keep their own marker, are carried up together and can be carried back one at a time (`tests/known_bad_fragment_migrations.rs`). The loader names the first outdated mount it finds.
 
 6. **Tests the library ships.** A library with a fragment adds one test that parses the fragment alone and
    one that mounts it into a toy application schema, so a fragment that stops parsing fails in the library's
