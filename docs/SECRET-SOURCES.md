@@ -135,6 +135,33 @@ Not checked, stated plainly:
 An error from this source carries a failure kind (`not found`, `access denied`, `invalid content`), the key, the source name
 and the reference, and never a path, a file's content or an operating-system message.
 
+## 4b. Proposed, not built: a permission check for the `file` source on Windows
+
+Goal: refuse on Windows what `mode & 0o077` refuses on Unix, a secret file that other accounts may read.
+
+Rule. Read the security descriptor of the **opened handle** (not the path, as for the other checks). `Denied` if the DACL is absent
+(a null DACL grants everyone) or if an allow entry gives read access (`FILE_READ_DATA`, `GENERIC_READ` or `GENERIC_ALL`) to any
+account other than the file's owner, the current user, `SYSTEM` or `Administrators`. Inherit-only entries do not apply to the file and
+are skipped. An entry type the check does not understand is `Denied`. A deny entry is not used to excuse an allow entry: working out
+effective access is more than this check needs, and the stricter reading fails closed.
+
+Where the code goes. The calls (`GetSecurityInfo` and the walk over the entries) are `unsafe`, and `configurant-secrets` forbids it.
+
+- A, recommended: a small workspace crate for Windows only that holds the `unsafe` code over `windows-sys` and exposes one safe
+  function over an open `File`. `configurant-secrets` depends on it under `cfg(windows)` and keeps `#![forbid(unsafe_code)]`.
+  Cost: one more crate to publish.
+- B: a third-party safe wrapper. `windows-permissions` 0.2.4 and `windows-acl` 0.3.0 are both from 2021 (crates.io, 2026-12-28);
+  whether either can read the descriptor of an open handle has not been checked.
+
+Compatibility. A file that loads today can be refused afterwards, so this is a breaking change with an `UPGRADING.md` row. A file
+under a user's profile normally inherits access for that user, `SYSTEM` and `Administrators` only and keeps loading; a file under a
+directory that `Users` can read is refused, which is the point.
+
+Tests first. On Windows: a file granted to `Everyone` for reading is `Denied`; the same file with only the owner is read; a null DACL
+is `Denied`. Each test sets the DACL itself and does not rely on what the temporary directory inherits.
+
+Open: whether to offer an opt-out. Unix has none, and the recommendation is none here.
+
 ## 5. Decisions
 
 Taken by the PM on 2026-10-23 as technical questions (no CireSnave decision needed):
