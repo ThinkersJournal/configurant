@@ -430,3 +430,19 @@ Run on `0f06f0f` (code as on `3309ea9`). `configurant-secretant`: 17 mutants, 14
 - `lib.rs` 281:44 (`&&` to `||`) and 283:16 (`!` deleted), the malformed-`source` arm of `resolve`: a `Schema` with a malformed
   `source` cannot be built. `check_def` refuses it when the schema is parsed and the values of a `Schema` are private, so the arm is
   not reached through the public interface (a reading of the code, not a proof).
+
+## Web wizard, `crates/configurant-web`
+
+Run on `d874f36` (code as on `3309ea9`): 166 mutants, 145 caught, 5 missed, 2 timeouts, 14 unviable.
+
+Three of the five are now killed, by two tests in `tests/web.rs` and one in `src/lib.rs`. The rerun of `lib.rs` 183, `actor.rs` 189 and
+`page.rs` 136 with them matched 7 mutants and caught all 7.
+
+The other two are equivalent:
+
+- `guard.rs` 58:62 (`|` to `^` in `percent_decode`): the left side is a hex digit shifted up four bits and the right side is below 16,
+  so no bit is set on both.
+- `page.rs` 124:17 (`||` to `&&` in `field_html`): a field is editable exactly when it is not secret (`edit.rs`), so `secret` and
+  `!editable` are always equal.
+
+The two timeouts, `guard.rs` 59:19 and 63:11, change the index step of `percent_decode`, so its loop does not end. They need no test.

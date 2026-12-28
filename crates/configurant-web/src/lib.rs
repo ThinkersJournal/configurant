@@ -527,3 +527,30 @@ fn parse_event(body: &str) -> Result<Event, String> {
 #[cfg(doctest)]
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::{Setup, Web};
+
+    #[tokio::test]
+    async fn the_default_idle_limit_is_thirty_minutes() {
+        // Mutation pass 2026-12-28: `lib.rs` 183 (`30 * 60` to `30 + 60`) passed every socket test.
+        let web = Web::start(|| {
+            let schema = configurant::Schema::parse(
+                "[project]\nname='demo'\nversion='0.1.0'\nsummary=''\nschema_version=1\n",
+            )
+            .unwrap();
+            Setup {
+                config: configurant::Loader::new(&schema).build().unwrap(),
+                modules: None,
+                needs: configurant::Needs::default(),
+                file: "unused.toml".into(),
+            }
+        })
+        .await
+        .unwrap();
+        assert_eq!(web.idle, Duration::from_secs(1800));
+    }
+}
