@@ -44,7 +44,7 @@ pub use config::{
     Config, ConfigValue, DEFAULT_ORDER, ExplainLine, Explanation, FromValue, Layer, Loader,
 };
 pub use error::{ConfigError, Errors, Origin};
-pub use migrate::{MigrateError, Migrated};
+pub use migrate::{MigrateError, Migrated, MigrationChoice};
 pub use module::{
     Action, ActionKind, Choice, ChoiceList, INTERFACE_VERSION, MIN_INTERFACE_VERSION, Module,
     ModuleError, Modules, Needs, Plan,

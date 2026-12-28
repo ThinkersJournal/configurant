@@ -11,7 +11,7 @@ use std::time::Duration;
 use clap::{Parser, ValueEnum};
 use configurant::edit::Session;
 use configurant::persistant::Durability;
-use configurant::{Loader, Modules, Needs, Schema};
+use configurant::{Modules, Needs};
 #[cfg(feature = "scan")]
 use configurant_tui::ScanSetup;
 use configurant_tui::{App, Effect, TransferSetup, launch};
@@ -35,6 +35,9 @@ struct Cli {
     /// The configuration file to edit (created if absent).
     #[arg(long)]
     file: PathBuf,
+    /// A library's schema fragment mounted into the schema, as `NAME=FILE` (repeatable).
+    #[arg(long = "mount", value_name = "NAME=FILE")]
+    mounts: Vec<String>,
     /// A capability the chosen PersistAnt backend must have, e.g. `kv.ttl` (repeatable).
     #[arg(long = "require", value_name = "CAPABILITY")]
     require: Vec<String>,
@@ -73,7 +76,7 @@ fn main() -> ExitCode {
         Ok(t) => t,
         Err(e) => return fail(format!("cannot read {}: {e}", cli.schema.display())),
     };
-    let schema = match Schema::parse(&schema_text) {
+    let schema = match launch::schema(&schema_text, &cli.mounts) {
         Ok(s) => s,
         Err(e) => return fail(format!("{}: {e}", cli.schema.display())),
     };
@@ -104,12 +107,13 @@ fn main() -> ExitCode {
         return fail(e);
     }
 
-    let config = match Loader::new(&schema)
-        .modules(&modules)
-        .file(&cli.file.display().to_string(), &existing)
-        .env(std::env::vars().collect::<BTreeMap<_, _>>())
-        .build()
-    {
+    let (config, due) = match launch::load(
+        &schema,
+        &modules,
+        &cli.file.display().to_string(),
+        &existing,
+        &std::env::vars().collect::<BTreeMap<_, _>>(),
+    ) {
         Ok(c) => c,
         Err(e) => return fail(e),
     };
@@ -118,6 +122,13 @@ fn main() -> ExitCode {
         needs,
         endpoints,
     });
+    app = app.with_file_text(existing.clone());
+    if due {
+        app = match app.with_migration_due() {
+            Ok(a) => a,
+            Err(e) => return fail(e),
+        };
+    }
     #[cfg(feature = "scan")]
     if let Some(root) = &cli.scan {
         app = app.with_scan(ScanSetup {
@@ -160,6 +171,10 @@ fn main() -> ExitCode {
             Effect::Write(confirmed) => {
                 let result = launch::write(&cli.file, &existing, &confirmed);
                 app.wrote(result, &confirmed);
+            }
+            Effect::Migrate(text) => {
+                let result = configurant::edit::save_with_backup(&cli.file, &existing, &text);
+                app.migrated(result);
             }
             #[cfg(feature = "scan")]
             Effect::Scan(job) => {

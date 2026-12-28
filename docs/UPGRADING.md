@@ -25,6 +25,7 @@ Read every section above the line you are leaving.
 
 | Upgrading to | Who is affected | Do |
 |---|---|---|
+| 0.17 | Code matching `configurant_tui::Effect` or `configurant_gui::Effect` exhaustively | Handle `Effect::Migrate(text)`: save `text` over the file with `configurant::edit::save_with_backup` and call `App::migrated`. It is only returned after `App::with_file_text`. |
 | 0.15 | Code calling `Config::value` | It returns a `ConfigValue`: read the value with `.expose()` (`&Value`), and use `.is_secret()` and `.type_of()` as needed. `Config::get`, `rows` and `map` are unchanged. |
 | 0.14 | Code using `configurant::persistant` | Move your own `persistant` dependency to 0.30: `Durability`, `EndpointSpec` and `Endpoint` are re-exported from it. Read its 0.29 to 0.30 changelog entries. |
 | 0.13 | Code using `configurant::persistant` | Move your own `persistant` dependency to 0.29: `Durability`, `EndpointSpec` and `Endpoint` are re-exported from it. Read its 0.22 to 0.29 changelog entries. |

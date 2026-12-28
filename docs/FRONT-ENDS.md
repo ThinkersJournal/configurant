@@ -11,11 +11,10 @@ read from the sources on 2026-12-28 (`src/main.rs`, `crates/configurant-tui/src`
 | Check a schema | `check` | at start: a bad schema is refused | at start: a bad schema is refused |
 | What each value is for | `describe` | detail of the selected value | detail of the selected value |
 | Which layer a value came from | `explain` | detail of the selected value | detail of the selected value |
-| Carry a file to the schema's config version | `migrate` | **gap** | **gap** |
-| Carry one mounted fragment back | `migrate --mount-to` | **gap** | **gap** |
+| Carry a file to the schema's config version, or back | `migrate` | at start for an outdated file; key `m` | at start for an outdated file; "Migrate" |
+| Carry one mounted fragment back | `migrate --mount-to` | key `m` (with `--mount`) | "Migrate" (with `--mount`) |
 | Copy data between storage backends | `transfer` | when the backend is changed | when the backend is changed |
 | Add schema entries from a scan of a project | the separate `configurant-scan` program | `--scan`, key `a` | `--scan`, "Add from scan" |
 | Host settings block, JSON Schema, keys the code asks for | `project`, `json-schema`, `keys` | not offered | not offered |
 
-The last row is not proposed as work: those three print text for a developer's build or editor, which a form has no use for. The rows
-marked **gap** are open.
+The last row is not proposed as work: those three print text for a developer's build or editor, which a form has no use for.

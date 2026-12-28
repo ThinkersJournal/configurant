@@ -22,6 +22,8 @@ use ratatui::widgets::{Block, List, ListItem, ListState, Paragraph, Wrap};
 
 pub mod launch;
 
+mod migrate_ui;
+
 #[cfg(feature = "scan")]
 mod scan_ui;
 #[cfg(feature = "scan")]
@@ -36,6 +38,9 @@ pub enum Effect {
     Quit,
     /// The user confirmed: write `Confirmed::file_text` and report the result with [`App::wrote`].
     Write(Confirmed),
+    /// The user confirmed a migration: write this text over the file (saving a backup first) and report the
+    /// result with [`App::migrated`].
+    Migrate(String),
     /// The file must not be written yet: run the job on a worker thread (`TransferJob::run`) and hand the
     /// result to [`App::transferred`], which says whether to write. Keep drawing and calling
     /// [`App::tick`] meanwhile.
@@ -80,6 +85,8 @@ enum Mode {
     /// The copy is running on the caller's worker thread.
     Copying(Confirmed, [String; 2]),
     Done(Vec<String>),
+    /// Choosing a migration or reviewing it.
+    Migrate(Box<migrate_ui::Migrate>),
     /// The scan is running on the caller's worker thread.
     #[cfg(feature = "scan")]
     Scanning,
@@ -163,6 +170,8 @@ pub struct App<'a> {
     mode: Mode,
     message: Option<String>,
     transfer: Transfer,
+    /// The configuration file's text, for migrating it.
+    file_text: String,
     #[cfg(feature = "scan")]
     scan: Option<ScanSetup>,
 }
@@ -180,6 +189,7 @@ impl<'a> App<'a> {
             mode: Mode::List,
             message: None,
             transfer: Transfer::new(),
+            file_text: String::new(),
             #[cfg(feature = "scan")]
             scan: None,
         }
@@ -306,6 +316,7 @@ impl<'a> App<'a> {
             // Nothing to answer while the copy runs; Ctrl-C (above) still leaves.
             Mode::Copying(..) => Effect::None,
             Mode::Done(_) => Effect::Quit,
+            Mode::Migrate(_) => self.migrate_key(key.code),
             #[cfg(feature = "scan")]
             Mode::Scanning => Effect::None,
             #[cfg(feature = "scan")]
@@ -437,6 +448,7 @@ impl<'a> App<'a> {
             }
             #[cfg(feature = "scan")]
             KeyCode::Char('a') => return self.start_scan(),
+            KeyCode::Char('m') => self.start_migrate(),
             KeyCode::Char('q') | KeyCode::Esc => return Effect::Quit,
             _ => {}
         }
@@ -702,6 +714,7 @@ impl<'a> App<'a> {
                     frame.area(),
                 );
             }
+            Mode::Migrate(m) => self.draw_migrate(frame, m),
             Mode::Done(lines) => frame.render_widget(
                 Paragraph::new(lines.join("\n")).wrap(Wrap { trim: false }),
                 frame.area(),
@@ -847,15 +860,19 @@ impl<'a> App<'a> {
             .wrap(Wrap { trim: false })
     }
 
-    fn hint(&self) -> &'static str {
-        match self.mode {
-            Mode::Edit(_) => "Enter stage   Tab next choice   Esc cancel",
-            #[cfg(feature = "scan")]
-            _ if self.scan.is_some() => {
-                "Up/Down select   Enter edit   u unstage   r review & confirm   a add from scan   q quit"
-            }
-            _ => "Up/Down select   Enter edit   u unstage   r review & confirm   q quit",
+    fn hint(&self) -> String {
+        if matches!(self.mode, Mode::Edit(_)) {
+            return "Enter stage   Tab next choice   Esc cancel".into();
         }
+        let mut hint = String::from("Up/Down select   Enter edit   u unstage   r review & confirm");
+        #[cfg(feature = "scan")]
+        if self.scan.is_some() {
+            hint += "   a add from scan";
+        }
+        if self.can_migrate() {
+            hint += "   m migrate";
+        }
+        hint + "   q quit"
     }
 }
 

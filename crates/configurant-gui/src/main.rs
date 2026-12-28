@@ -11,7 +11,7 @@ use std::sync::mpsc;
 use clap::{Parser, ValueEnum};
 use configurant::edit::Session;
 use configurant::persistant::{Durability, TransferError, TransferReport};
-use configurant::{Config, Loader, Modules, Needs, Schema};
+use configurant::{Config, Modules, Needs};
 #[cfg(feature = "scan")]
 use configurant_gui::ScanSetup;
 use configurant_gui::{App, Effect, TransferSetup, launch};
@@ -35,6 +35,9 @@ struct Cli {
     /// The configuration file to edit (created if absent).
     #[arg(long)]
     file: PathBuf,
+    /// A library's schema fragment mounted into the schema, as `NAME=FILE` (repeatable).
+    #[arg(long = "mount", value_name = "NAME=FILE")]
+    mounts: Vec<String>,
     /// A capability the chosen PersistAnt backend must have, e.g. `kv.ttl` (repeatable).
     #[arg(long = "require", value_name = "CAPABILITY")]
     require: Vec<String>,
@@ -111,6 +114,10 @@ impl eframe::App for Window {
                     ctx.request_repaint();
                 });
             }
+            Effect::Migrate(text) => {
+                let result = configurant::edit::save_with_backup(&self.file, &self.existing, &text);
+                self.app.migrated(result);
+            }
             #[cfg(feature = "scan")]
             Effect::Scan(job) => {
                 // The server loads the project here, off the frame loop, so the window keeps drawing.
@@ -140,7 +147,7 @@ fn main() -> ExitCode {
         Ok(t) => t,
         Err(e) => return fail(format!("cannot read {}: {e}", cli.schema.display())),
     };
-    let schema = match Schema::parse(&schema_text) {
+    let schema = match launch::schema(&schema_text, &cli.mounts) {
         Ok(s) => s,
         Err(e) => return fail(format!("{}: {e}", cli.schema.display())),
     };
@@ -171,23 +178,30 @@ fn main() -> ExitCode {
         return fail(e);
     }
     let modules: &'static Modules = Box::leak(Box::new(modules));
-    let config = match Loader::new(&schema)
-        .modules(modules)
-        .file(&cli.file.display().to_string(), &existing)
-        .env(std::env::vars().collect::<BTreeMap<_, _>>())
-        .build()
-    {
+    let (config, due) = match launch::load(
+        &schema,
+        modules,
+        &cli.file.display().to_string(),
+        &existing,
+        &std::env::vars().collect::<BTreeMap<_, _>>(),
+    ) {
         Ok(c) => c,
         Err(e) => return fail(e),
     };
     let config: &'static Config = Box::leak(Box::new(config));
     let (tx, rx) = mpsc::channel();
-    #[allow(unused_mut, reason = "only `--features scan` adds the scan setup")]
     let mut app = App::new(Session::new(config, Some(modules))).with_transfer(TransferSetup {
         module,
         needs,
         endpoints,
     });
+    app = app.with_file_text(existing.clone());
+    if due {
+        app = match app.with_migration_due() {
+            Ok(a) => a,
+            Err(e) => return fail(e),
+        };
+    }
     #[cfg(feature = "scan")]
     if let Some(root) = &cli.scan {
         app = app.with_scan(ScanSetup {

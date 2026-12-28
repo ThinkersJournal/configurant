@@ -247,6 +247,109 @@ impl Schema {
     }
 }
 
+/// One migration a front end can offer for a file, as [`Schema::migration_choices`] lists them; each is one
+/// form of `configurant migrate`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum MigrationChoice {
+    /// Carry the file, and every mounted library's options, up to the current versions.
+    Up,
+    /// The same, for a file with no `config_version`, reading it as this version (`--from`).
+    UpFrom(u32),
+    /// Carry the file back down to this version (`--to`).
+    Back(u32),
+    /// Carry one mounted library's options back down (`--mount-to`).
+    MountBack {
+        /// The mount name.
+        mount: String,
+        /// The version to carry back to.
+        to: u32,
+    },
+}
+
+impl std::fmt::Display for MigrationChoice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            MigrationChoice::Up => f.write_str("carry the file up to the current version"),
+            MigrationChoice::UpFrom(n) => {
+                write!(f, "carry the file up, reading it as config version {n}")
+            }
+            MigrationChoice::Back(n) => write!(f, "carry the file back to config version {n}"),
+            MigrationChoice::MountBack { mount, to } => {
+                write!(f, "carry `{mount}` back to config version {to}")
+            }
+        }
+    }
+}
+
+impl Schema {
+    /// The migrations that apply to `text`: [`MigrationChoice::Up`] first when anything in it is behind,
+    /// then the ways back, newest first. An empty file has none. A file ahead of the schema is an error.
+    pub fn migration_choices(&self, text: &str) -> Result<Vec<MigrationChoice>, MigrateError> {
+        let doc = parse(text)?;
+        let current = self.project.config_version;
+        let found = file_version(&doc)?;
+        if let Some(found) = found
+            && found > current
+        {
+            return Err(MigrateError::Newer { found, current });
+        }
+        let mut behind = found.is_some_and(|v| v < current);
+        let mut mounts = Vec::new();
+        for mv in self.mount_versions() {
+            let Some(at) = mount_file_version(&doc, &mv.name)? else {
+                continue;
+            };
+            if at > mv.config_version {
+                return Err(MigrateError::MountNewer {
+                    mount: mv.name.clone(),
+                    found: at,
+                    current: mv.config_version,
+                });
+            }
+            behind |= at < mv.config_version;
+            mounts.extend((1..at).rev().map(|to| MigrationChoice::MountBack {
+                mount: mv.name.clone(),
+                to,
+            }));
+        }
+        let mut choices = Vec::new();
+        match found {
+            Some(found) => {
+                if behind {
+                    choices.push(MigrationChoice::Up);
+                }
+                choices.extend((1..found).rev().map(MigrationChoice::Back));
+            }
+            // No marker: the file loads as current, but it may be an old one.
+            None if !doc.as_table().is_empty() => {
+                if behind {
+                    choices.push(MigrationChoice::Up);
+                }
+                choices.extend((1..current).map(MigrationChoice::UpFrom));
+            }
+            None => {}
+        }
+        choices.extend(mounts);
+        Ok(choices)
+    }
+
+    /// Run one choice. Changes nothing: the caller writes [`Migrated::text`] after asking.
+    pub fn migrate_choice(
+        &self,
+        text: &str,
+        choice: &MigrationChoice,
+    ) -> Result<Migrated, MigrateError> {
+        match choice {
+            // A version in the file wins; a file with none is taken as current, so only its mounts move.
+            MigrationChoice::Up => self.migrate(text, Some(self.project.config_version)),
+            MigrationChoice::UpFrom(n) => self.migrate(text, Some(*n)),
+            MigrationChoice::Back(to) => self.migrate_back(text, *to),
+            MigrationChoice::MountBack { mount, to } => self.migrate_mount_back(text, mount, *to),
+        }
+    }
+}
+
 fn parse(text: &str) -> Result<DocumentMut, MigrateError> {
     if let Some(reason) = crate::too_large(text) {
         return Err(MigrateError::FileParse { reason });

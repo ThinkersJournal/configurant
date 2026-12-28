@@ -21,6 +21,8 @@ use eframe::egui::{self, Key, RichText};
 
 pub mod launch;
 
+mod migrate_ui;
+
 #[cfg(feature = "scan")]
 mod scan_ui;
 #[cfg(feature = "scan")]
@@ -35,6 +37,9 @@ pub enum Effect {
     Quit,
     /// The user confirmed: write `Confirmed::file_text` and report the result with [`App::wrote`].
     Write(Confirmed),
+    /// The user confirmed a migration: write this text over the file (saving a backup first) and report the
+    /// result with [`App::migrated`].
+    Migrate(String),
     /// The file must not be written yet: run the job on a worker thread (`TransferJob::run`) and hand the
     /// result to [`App::transferred`], which says whether to write. Keep calling [`App::ui`] meanwhile.
     Transfer(TransferJob),
@@ -79,6 +84,8 @@ enum Mode {
     /// The copy is running on the caller's worker thread.
     Copying(Confirmed, [String; 2]),
     Done(Vec<String>),
+    /// Choosing a migration or reviewing it.
+    Migrate(Box<migrate_ui::Migrate>),
     /// The scan is running on the caller's worker thread.
     #[cfg(feature = "scan")]
     Scanning,
@@ -105,6 +112,10 @@ enum Act {
     AskSkip,
     SkipYes,
     SkipBack,
+    OpenMigrate,
+    PickMigration(usize),
+    LeaveMigration,
+    WriteMigration,
     #[cfg(feature = "scan")]
     StartScan,
     /// Leave the proposals (or, from the schema review, go back to them).
@@ -191,6 +202,8 @@ pub struct App<'a> {
     mode: Mode,
     message: Option<String>,
     transfer: Transfer,
+    /// The configuration file's text, for migrating it.
+    file_text: String,
     #[cfg(feature = "scan")]
     scan: Option<ScanSetup>,
 }
@@ -211,6 +224,7 @@ impl<'a> App<'a> {
             mode: Mode::List,
             message: None,
             transfer: Transfer::new(),
+            file_text: String::new(),
             #[cfg(feature = "scan")]
             scan: None,
         }
@@ -328,6 +342,7 @@ impl<'a> App<'a> {
             Mode::SkipCopy(_) => self.skip_ui(ui, escape),
             Mode::Copying(..) => self.copying_ui(ui),
             Mode::Done(_) => self.done_ui(ui),
+            Mode::Migrate(_) => self.migrate_ui(ui, escape),
             #[cfg(feature = "scan")]
             Mode::Scanning => self.scanning_ui(ui),
             #[cfg(feature = "scan")]
@@ -469,6 +484,14 @@ impl<'a> App<'a> {
                 }
             }
             Act::Back => self.mode = Mode::List,
+            Act::OpenMigrate => self.start_migrate(),
+            Act::PickMigration(i) => self.pick_migration(i),
+            Act::LeaveMigration => self.leave_migration(),
+            Act::WriteMigration => {
+                if let Some(text) = self.migration_text() {
+                    return Effect::Migrate(text);
+                }
+            }
             Act::Quit => return Effect::Quit,
             #[cfg(feature = "scan")]
             Act::StartScan => return self.start_scan(),
@@ -663,6 +686,9 @@ impl<'a> App<'a> {
             }
             if ui.button("Review and confirm").clicked() {
                 act = Some(Act::OpenReview);
+            }
+            if self.can_migrate() && ui.button("Migrate").clicked() {
+                act = Some(Act::OpenMigrate);
             }
             #[cfg(feature = "scan")]
             if self.scan.is_some() && ui.button("Add from scan").clicked() {

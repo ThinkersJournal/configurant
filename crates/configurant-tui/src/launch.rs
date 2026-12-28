@@ -6,9 +6,9 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use configurant::Needs;
 use configurant::edit::Confirmed;
 use configurant::persistant::{Durability, PersistantModule, parse_endpoint};
+use configurant::{Config, Loader, MigrationChoice, Modules, Mount, Needs, Schema};
 
 /// Write the confirmed file text, saving `<file>.bak` first when the file exists (refused if the backup does).
 pub fn write(file: &Path, existing: &str, confirmed: &Confirmed) -> Result<(), String> {
@@ -47,4 +47,52 @@ pub fn persistant_module(min_durability: Durability, needs: &Needs) -> Persistan
         module = module.needs(needs.clone());
     }
     module
+}
+
+/// The schema with each `NAME=FILE` fragment mounted under NAME.
+pub fn schema(text: &str, mounts: &[String]) -> Result<Schema, String> {
+    let mut parsed = Vec::new();
+    for m in mounts {
+        let (name, file) = m
+            .split_once('=')
+            .filter(|(n, f)| !n.is_empty() && !f.is_empty())
+            .ok_or_else(|| format!("--mount `{m}` must be NAME=FILE"))?;
+        let fragment =
+            std::fs::read_to_string(file).map_err(|e| format!("cannot read {file}: {e}"))?;
+        parsed.push(Mount::new(name, &fragment));
+    }
+    Schema::parse_with(text, &parsed).map_err(|e| e.to_string())
+}
+
+/// Load the file. One that is older than the schema loads as it would be once migrated, and the flag says
+/// so: the front end then starts at that migration's review.
+pub fn load(
+    schema: &Schema,
+    modules: &Modules,
+    name: &str,
+    existing: &str,
+    env: &BTreeMap<String, String>,
+) -> Result<(Config, bool), String> {
+    let build = |text: &str| {
+        Loader::new(schema)
+            .modules(modules)
+            .file(name, text)
+            .env(env.clone())
+            .build()
+    };
+    let error = match build(existing) {
+        Ok(c) => return Ok((c, false)),
+        Err(e) => e.to_string(),
+    };
+    let due = schema
+        .migration_choices(existing)
+        .is_ok_and(|c| c.first() == Some(&MigrationChoice::Up));
+    if !due {
+        return Err(error);
+    }
+    let carried = schema
+        .migrate_choice(existing, &MigrationChoice::Up)
+        .map_err(|e| format!("{name}: {e}"))?;
+    let config = build(&carried.text).map_err(|e| e.to_string())?;
+    Ok((config, true))
 }

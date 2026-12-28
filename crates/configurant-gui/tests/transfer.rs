@@ -81,6 +81,7 @@ fn harness<'a>(
             Effect::None | Effect::Quit => {}
             Effect::Write(c) => s.written = Some(c),
             Effect::Transfer(j) => s.job = Some(j),
+            Effect::Migrate(_) => {}
             #[cfg(feature = "scan")]
             _ => {}
         },

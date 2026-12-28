@@ -47,3 +47,11 @@ the data, and writes the file only if the copy read back equal. Flags: `--requir
 tests; see `docs/GUI.md` in the repository for what is and is not accessible.
 
 Licensed under MIT OR Apache-2.0.
+
+## Migrate the file
+
+A file older than the schema's `config_version` (or a mounted fragment's) opens at the migration's review: nothing
+is written until you confirm, and declining closes the program. For the other migrations `configurant migrate`
+offers (back to an earlier version, one mounted fragment back, or up from a named version for a file with no
+`config_version`), use the "Migrate" button; it is refused while edits are staged. A confirmed migration saves `<file>.bak` first,
+then the program asks to be started again. Mount a library's fragment with `--mount NAME=FILE`.
