@@ -6,7 +6,7 @@ Install it with `cargo install configurant-tui`, then:
 
     configurant-tui <schema.toml> --file <config.toml>
 
-`--file` is required; the file is created when you confirm if it does not exist yet. `q` or Esc quits.
+`--file` is required; the file is created when you confirm if it does not exist yet. `q` or Esc quits. A schema that does not parse or a file that cannot be read prints one line and exits with code 2.
 
 A schema is a TOML file. `[project]` needs `name`, `version` and `schema_version` (`summary` is optional). A small one, with a secret that comes only from its environment variable:
 

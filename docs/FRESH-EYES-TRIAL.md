@@ -194,3 +194,28 @@ reverted), `r` (the review listed the change), `y` (the change was written; a se
 found the word in a file made on purpose). Verdict: yes, the example and the key line were enough to start and edit a number. The gaps it named, now
 in the README: Tab fills the prompt and Esc cancels it, a staged value shows as `old -> new`, the first write of a new file makes no `.bak`, and the
 screen waits for a key after a write.
+
+## Registry trial of the root crate, 2026-12-26 (README at `v0.15.7`, crates.io 0.15.7)
+
+One fresh agent (Sonnet), given only the README at the `v0.15.7` tag, installed `configurant@0.15.7 --locked` from crates.io and added `configurant = "=0.15.7"` to a new crate
+(`configurant --version` printed `configurant 0.15.7`; rustc and cargo 1.100.1; `serde` 1.0.230 in both lock files). Every build went through the build queue (the install waited about 25 minutes for a slot, the other builds 6 to 7 minutes).
+
+| Step | What it ran | What it printed |
+|---|---|---|
+| Quickstart | `cargo add`, the snippet in `src/main.rs`, `cargo run --locked` | nothing, exit 0 |
+| Own project | the README's two-value schema, `app.toml` with `[server] port = 9000` | port 8000 (default), 9000 (file), 9500 (`APP_PORT`), 9100 (`--port`); `explain` lists the four layers with `<- used` on the command line; `get` of the unset secret is an error; `{:?}` and `{}` of the secret's `ConfigValue` print `<redacted>` |
+| Bool flag | `--verbose`, `--verbose=false`, `--verbose false` | `true`, `false`; `--verbose false` is `UnexpectedArgument { index: 1 }` (exit 1 in the program, exit 2 from the CLI) |
+| Reference | `check`, `describe`, `migrate` (and `--write`), `json-schema`, `project` in `env`, `wrangler` and `compose`, `project --from-env` and `--file`, `explain` with `DEMO_PORT=9000 ... -- --port 9100`, `keys` | each command ran as written against the reader's own schema (the examples do not ship with `cargo install`); `keys` printed `unknown key server.prot (did you mean server.port?)`, exit 1 |
+| Secret search | `grep` for the fake token over every output and file, `tgt` and `inst` included | 0 hits; the same search finds a planted marker; a token passed on a flag was not echoed in the error |
+
+Gaps found by reading the README while running it: `config.value("api.token")` returns an `Option<ConfigValue>` and the page called it a `ConfigValue`, so printing it directly did not compile; `keys` needs the source directory to exist and the page did not say so. Both are fixed in the README and pinned by `config_value_is_an_option_and_the_readme_says_so` and `keys_with_a_source_directory_that_does_not_exist_exits_2` in `tests/known_bad_readme_claims.rs` (each failed on the old text first). Not tried: `deserialize()`, `configurant-scan`, `configurant-tui` and `configurant-gui`.
+
+### Round 2, 2026-12-26: the typed view, the scans, the terminal and window programs (README at the fixed branch, crates 0.15.7 from crates.io)
+
+One fresh agent (Sonnet) installed `configurant-scan`, `configurant-tui` and `configurant-gui` at `0.15.7 --locked` (each printed `0.15.7`), and built a program on `configurant = "=0.15.7"`; the installs waited 210 to 341 seconds for a build slot.
+
+**Covered:** `config.deserialize()` into the reader's own structs with the environment and command-line layers (the command line won; with `API_TOKEN` unset the error was `Deserialize { reason: "missing field `api`" }`); the Rust scan (3 candidates, `--accept`, `--write`, the `.bak`, and the refusal while the `.bak` exists), the Python scan (pyright installed locally), the TypeScript 5 scan and the TypeScript 7 scan on `node_modules/@typescript/typescript-win32-x64/lib/tsc.exe` (the same two proposals each); the terminal and window programs' refusals (no `--file`, a missing schema, a schema that does not parse, a directory as `--file`, an unknown flag: one line, exit 2); the terminal program drawing `server.port 8080` and `db.password <redacted>` and then waiting without a terminal; a search of every output and file for the fake token (0 hits outside the reader's own struct output, which the search found as its positive control).
+
+**Not completed:** any key driven in the terminal program and any click in the window program (so edit, stage, review, write and `.bak` were not tried there), the terminal program's `--features scan` path, a scan exit code 2 (partial), the `.cmd` shim lookup beyond what was found on `PATH`, and the `configurant` subcommands (round 1).
+
+Gaps and where they went: the typed view's README now says the secret arrives in the struct as plain text and that an unset key is a `Deserialize` error naming the missing field (`deserialize_hands_a_secret_to_your_struct_and_an_unset_key_is_a_missing_field`); the terminal program's README now says a schema that does not parse or a file that cannot be read is one line and exit 2 (`a_schema_that_does_not_parse_or_a_file_that_cannot_be_read_is_one_line_and_exit_2`). Each test failed on the README text first and passes after it. The scan README already names `node_modules/@typescript/typescript-<os>-<arch>`.

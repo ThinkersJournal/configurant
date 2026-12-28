@@ -16,8 +16,7 @@ value = [{ key = "server.port", type = "int", default = 8080, description = "por
 Install with `cargo add configurant`, paste it into `src/main.rs` and `cargo run`. It prints nothing: it succeeds when the
 assertion holds. **The library reads nothing by itself**: the value is `8080` because only the schema's default was given
 to it. A flag, an environment variable or a file changes it only when you hand that layer to the `Loader` (below). The
-`persistant` features are optional and off by default. This snippet is `examples/quickstart.rs`; CI runs it
-(`tests/quickstart_example.rs`), so it cannot go stale.
+`persistant` features are optional and off by default. The schema is the inline TOML above (one value, `server.port`, default `8080`); a schema file of your own is in the next section. This snippet is `examples/quickstart.rs`; CI runs it: the `cargo test` step of the `build-test` job calls its `main` from `tests/quickstart_example.rs`, so it cannot go stale.
 
 ## In your own project
 
@@ -62,7 +61,7 @@ if let Ok(text) = std::fs::read_to_string("app.toml") {
 let config = loader.build()?;
 let port: i64 = config.get("server.port")?;
 let token: String = config.get("api.token")?; // an error if API_TOKEN is not set
-let shown = config.value("api.token"); // a `ConfigValue`: `Debug` and `Display` show `<redacted>` for a secret; `.expose()` gives the `Value`
+let shown = config.value("api.token"); // an `Option<ConfigValue>` (`None` when no layer set the key): `Debug` and `Display` show `<redacted>` for a secret; `.expose()` gives the `Value`
 println!("{}", config.explain("server.port")?); // every layer, and which one won
 ```
 
@@ -122,7 +121,9 @@ DEMO_PORT=9000 configurant explain examples/configurant.toml server.port -- --po
 let settings: Settings = config.deserialize()?; // Settings: your own #[derive(Deserialize)] struct
 ```
 
-Key check (`configurant keys examples/configurant.toml src`: the schema, then the source directory; or `configurant::keycheck` from a `build.rs`): finds
+With `deserialize`, the secret arrives in your struct as plain text; an unset key is a `Deserialize` error naming the missing field (a field that can be unset is an `Option` or has `#[serde(default)]`).
+
+Key check (`configurant keys examples/configurant.toml src`: the schema, then the source directory, which must exist; or `configurant::keycheck` from a `build.rs`): finds
 Rust code that asks for a key the schema does not define. Known limits: it matches source text, so it sees only
 `.get::<T>("k")`, `.value("k")`, `.rows("k")` and `.explain("k")` with a plain string literal; a key read through a
 helper function (`fn setting(c: &Config, k: &str) { c.get::<u16>(k) }`, called as `setting(c, "server.prot")`) is
