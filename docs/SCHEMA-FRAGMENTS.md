@@ -65,8 +65,8 @@ documents, and a library cannot contribute keys. That is the one missing piece.
    - **The loader reads the marker like the top-level one:** equal is fine (and the marker is not a setting), older is
      `ConfigError::MountFileOutdated` (run `configurant migrate`), newer is `MountFileNewer`, anything else is a type error.
    - **`configurant migrate SCHEMA FILE --mount NAME=FILE`** (0.7.4, repeatable) mounts the fragments first, so the command
-     carries their options too. `--to` still means the application's own version; carrying one mount back is the library
-     call `migrate_mount_back` only.
+     carries their options too. `--to` still means the application's own version; `--mount-to NAME=VERSION` carries one
+     mount back (the library call is `migrate_mount_back`).
    - **The editor writes the markers on a file it creates (0.7.5, PM ruling 2026-11-10: a config library that creates
      files owns their format version).** `Confirmed::file_text` gives a file with no content yet the application's
      `config_version`, and a table for a mounted library that the edit itself creates that library's. **An existing

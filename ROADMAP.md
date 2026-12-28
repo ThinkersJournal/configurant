@@ -99,3 +99,10 @@ Read whole: 55 of 61 rules clean, 6 with findings; `configurant-gui` alone with 
 `ci.yml` pins CodeRipper's reusable `portfolio.yml` at commit `2cd65692` (tag `v0.52.4`; it was `031706d9`, tag `v0.52.2`, before that `ccde62b9`, tag `v0.52.0`, and the 0.48.1 commit). That workflow sets its own `CODERIPPER_VERSION` (0.52.3 at `2cd65692`), so what the CI job installs is read from its log line `installed: coderipper ...`, not from the pin; only my local sweeps built from `ccde62b9` ran 0.52.0 outside CI.
 
 Rows needing a CireSnave call: none open (8 first looks for a way that needs no person). Rows needing a PM call: none open.
+
+## Front-end parity (CireSnave 2026-11-07; table in `docs/FRONT-ENDS.md`)
+
+| # | Gap | Evidence | State |
+|---|---|---|---|
+| 55 | The command line cannot set a value and save the file, as the terminal and window programs do | `docs/FRONT-ENDS.md` | open |
+| 56 | The terminal and window programs cannot migrate a configuration file (the application's version or one mounted fragment's) | `docs/FRONT-ENDS.md` | open |

@@ -629,6 +629,9 @@ impl<'a> App<'a> {
             if let Some(h) = &f.hint {
                 ui.label(format!("Hint: {h}"));
             }
+            if let Some(o) = &f.origin {
+                ui.label(format!("Set by: {o}"));
+            }
             if f.restart {
                 ui.label("Changing this needs a restart.");
             }

@@ -58,6 +58,9 @@ pub struct Field {
     pub provider: Option<String>,
     /// The value now in force, as shown.
     pub current: Option<String>,
+    /// The layer that set the value in force, in words (a file's or variable's name, never a value); `None`
+    /// if no layer set it.
+    pub origin: Option<String>,
     /// The staged value, as shown.
     pub staged: Option<String>,
 }
@@ -146,6 +149,11 @@ impl<'a> Session<'a> {
                 choices: d.choices.clone(),
                 provider: d.provider.clone(),
                 current: self.config.raw_value(&d.key).map(|v| shown(d.secret, v)),
+                origin: self
+                    .config
+                    .explain(&d.key)
+                    .ok()
+                    .and_then(|e| e.chain.last().map(|l| l.origin.to_string())),
                 staged: self.staged.get(&d.key).map(Value::shown),
             })
             .collect()
