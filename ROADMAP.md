@@ -104,5 +104,5 @@ Rows needing a CireSnave call: none open (8 first looks for a way that needs no 
 
 | # | Gap | Evidence | State |
 |---|---|---|---|
-| 55 | The command line cannot set a value and save the file, as the terminal and window programs do | `docs/FRONT-ENDS.md` | open |
+| 55 | The command line cannot set a value and save the file, as the terminal and window programs do | `docs/FRONT-ENDS.md` | done: `configurant set` |
 | 56 | The terminal and window programs cannot migrate a configuration file (the application's version or one mounted fragment's) | `docs/FRONT-ENDS.md` | open |

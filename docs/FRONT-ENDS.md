@@ -7,7 +7,7 @@ read from the sources on 2026-12-28 (`src/main.rs`, `crates/configurant-tui/src`
 
 | What | Command line (`configurant`) | Terminal (`configurant-tui`) | Window (`configurant-gui`) |
 |---|---|---|---|
-| Set a value and save the file | **gap**: no command; edit the file | yes | yes |
+| Set a value and save the file | `set` | yes | yes |
 | Check a schema | `check` | at start: a bad schema is refused | at start: a bad schema is refused |
 | What each value is for | `describe` | detail of the selected value | detail of the selected value |
 | Which layer a value came from | `explain` | detail of the selected value | detail of the selected value |

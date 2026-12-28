@@ -109,6 +109,7 @@ In every command the schema file comes first; a config file or a key follows, th
 ```
 configurant check   examples/configurant.toml
 configurant describe examples/configurant.toml
+configurant set examples/configurant.toml app.toml server.port=9100   # KEY=VALUE pairs, checked as `configurant-tui` checks them; prints the new text, --write saves app.toml.bak first; a secret is refused; the example declares a required secret, so set DEMO_DB_PASSWORD
 configurant migrate examples/configurant.toml app.toml --from 1   # schema first, then the config file; prints it (unchanged when the schema has no `[[migration]]` steps); --from is the version of a file with no `config_version` line; --write saves app.toml.bak first
 configurant json-schema examples/configurant.toml > configurant.schema.json   # for editors (taplo, Even Better TOML); secrets left out
 configurant project examples/configurant.toml --format wrangler   # a host's settings block (`--format env`, `wrangler` or `compose`); secrets named, never printed; reads schema defaults and `--file app.toml`, plus the process environment with `--from-env`

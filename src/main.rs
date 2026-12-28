@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! `configurant`: check a schema, print its help, or explain where a value comes from.
+//! `configurant`: check a schema, print its help, explain where a value comes from, or set one.
 #![forbid(unsafe_code)]
 
 use std::collections::BTreeMap;
@@ -7,7 +7,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use configurant::{Loader, Schema};
+use configurant::edit::Session;
+use configurant::{Loader, Modules, Schema};
 
 #[derive(Parser)]
 #[command(name = "configurant", version, about = "Schema-first configuration")]
@@ -54,6 +55,22 @@ enum Command {
     /// Find the places in Rust source (a directory, e.g. `src`) that ask for a key the schema does not
     /// define. Exits 1 if there are any. Writes nothing.
     Keys { schema: PathBuf, dir: PathBuf },
+    /// Set values in a configuration file, checked as the terminal and window programs check them. Prints the
+    /// new text; changes the file only with `--write`, which first saves `<file>.bak`. A secret is refused.
+    Set {
+        schema: PathBuf,
+        /// The configuration file; a missing one is created.
+        file: PathBuf,
+        /// What to set, as `KEY=VALUE`.
+        #[arg(required = true, value_name = "KEY=VALUE")]
+        values: Vec<String>,
+        /// Write the result over the file (after saving `<file>.bak`, which must not exist).
+        #[arg(long)]
+        write: bool,
+        /// A library's schema fragment mounted into the schema, as `NAME=FILE` (repeatable).
+        #[arg(long = "mount", value_name = "NAME=FILE")]
+        mounts: Vec<String>,
+    },
     /// Carry a configuration file to the schema's config version (or back, with `--to`). Prints the
     /// migrated text; changes the file only with `--write`, which first saves `<file>.bak`.
     Migrate {
@@ -222,6 +239,94 @@ fn migrate(
     Ok(())
 }
 
+/// `configurant set`. No argument is echoed unless it is the key of a `KEY=VALUE` pair, since a bare one
+/// may be a secret typed by mistake.
+fn set(
+    schema: &PathBuf,
+    file: &PathBuf,
+    values: &[String],
+    write: bool,
+    mounts: &[String],
+) -> Result<(), String> {
+    let s = load_schema_with(schema, mounts)?;
+    let existing = match std::fs::read_to_string(file) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(format!("cannot read {}: {e}", file.display())),
+    };
+    let mut pairs: Vec<(&str, &str)> = Vec::new();
+    for (i, item) in values.iter().enumerate() {
+        let Some((key, value)) = item.split_once('=') else {
+            return Err(format!("value {} is not KEY=VALUE", i + 1));
+        };
+        if pairs.iter().any(|(k, _)| *k == key) {
+            return Err(format!("`{key}` is given twice"));
+        }
+        pairs.push((key, value));
+    }
+
+    #[allow(unused_mut)]
+    let mut modules = Modules::new();
+    #[cfg(feature = "persistant-blocking")]
+    modules
+        .register(Box::new(configurant::persistant::PersistantModule::new()))
+        .map_err(|e| e.to_string())?;
+
+    let load = |env: BTreeMap<String, String>| {
+        Loader::new(&s)
+            .modules(&modules)
+            .file(&file.display().to_string(), &existing)
+            .env(env)
+            .build()
+    };
+    let env: BTreeMap<String, String> = std::env::vars().collect();
+    // The variables of the keys being set are left out: the comparison is with what the file says, so a
+    // variable that already holds the new value does not stop the file from getting it.
+    let overriding: Vec<&str> = pairs
+        .iter()
+        .filter_map(|(k, _)| s.get(k).filter(|d| !d.secret)?.env.as_deref())
+        .filter(|name| env.contains_key(*name))
+        .collect();
+    let mut without = env.clone();
+    without.retain(|name, _| !overriding.contains(&name.as_str()));
+    // A required value that only a variable supplies cannot load without it.
+    let config = load(without)
+        .or_else(|_| load(env))
+        .map_err(|e| e.to_string())?;
+
+    let mut session = Session::new(&config, Some(&modules));
+    for (key, value) in &pairs {
+        session.stage(key, value).map_err(|e| e.to_string())?;
+    }
+    let review = session.review();
+    for name in &overriding {
+        eprintln!("note: {name} is set here and overrides the file");
+    }
+    if review.is_empty() {
+        eprintln!("nothing to change: the values are already in force");
+        return Ok(());
+    }
+    for c in review.changes() {
+        let from = c.from.as_deref().unwrap_or("unset");
+        eprintln!("{}: {from} -> {}", c.key, c.to);
+    }
+    for key in review.restart_needed() {
+        eprintln!("{key}: needs a restart");
+    }
+    for action in &review.plan().actions {
+        eprintln!("not done, do it yourself: {}", action.description);
+    }
+    let text = review
+        .confirm()
+        .file_text(&existing)
+        .map_err(|e| format!("{}: {e}", file.display()))?;
+    if !write {
+        print!("{text}");
+        return Ok(());
+    }
+    configurant::edit::save_with_backup(file, &existing, &text)
+}
+
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("configurant: {msg}");
     ExitCode::from(2)
@@ -336,6 +441,16 @@ fn main() -> ExitCode {
                 print!("{}", s.help());
                 ExitCode::SUCCESS
             }
+            Err(e) => fail(e),
+        },
+        Command::Set {
+            schema,
+            file,
+            values,
+            write,
+            mounts,
+        } => match set(&schema, &file, &values, write, &mounts) {
+            Ok(()) => ExitCode::SUCCESS,
             Err(e) => fail(e),
         },
         Command::Migrate {
