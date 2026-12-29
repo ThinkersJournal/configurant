@@ -833,6 +833,15 @@ impl<'a> App<'a> {
         if let Some(m) = &self.message {
             text += &format!("\n{m}");
         }
+        // Last, so that a message or the line being typed is never pushed out of the box by it.
+        if let Some(o) = self
+            .screen
+            .fields
+            .get(self.screen.selected)
+            .and_then(|f| f.origin.as_ref())
+        {
+            text += &format!("\nfrom {o}");
+        }
         Paragraph::new(text)
             .block(Block::bordered())
             .wrap(Wrap { trim: false })

@@ -136,3 +136,25 @@ fn a_secret_with_a_source_shows_its_reference_and_still_is_not_editable() {
     assert!(s.contains("secret source `vault:DB_ENTRY`"), "{s}");
     assert!(!s.contains("hunter2-secret") && !s.contains("new value>"));
 }
+
+#[test]
+fn the_detail_says_which_layer_a_value_came_from_and_never_the_secret() {
+    let schema = Schema::parse(SCHEMA).unwrap();
+    let config = Loader::new(&schema)
+        .env(BTreeMap::from([(
+            "DEMO_DB_PASSWORD".into(),
+            "hunter2-secret".into(),
+        )]))
+        .build()
+        .unwrap();
+    let mut app = App::new(Session::new(&config, None));
+    let first = screen(&app);
+    assert!(first.contains("from the schema default"), "{first}");
+    press(&mut app, KeyCode::Down);
+    let detail = screen(&app);
+    assert!(
+        detail.contains("from environment variable `DEMO_DB_PASSWORD`"),
+        "{detail}"
+    );
+    assert!(!detail.contains("hunter2"));
+}

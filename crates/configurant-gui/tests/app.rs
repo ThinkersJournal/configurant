@@ -249,3 +249,14 @@ fn a_secret_with_a_source_shows_its_reference_and_still_is_not_editable() {
     assert!(h.query_by_label_contains(SECRET).is_none());
     assert!(h.get_by_label("Edit").accesskit_node().is_disabled());
 }
+
+#[test]
+fn the_detail_says_which_layer_a_value_came_from() {
+    let config = config();
+    let mut h = harness(&config);
+    h.run();
+    assert!(
+        h.query_by_label_contains("Set by: the schema default")
+            .is_some()
+    );
+}

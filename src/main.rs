@@ -65,6 +65,10 @@ enum Command {
         /// Carry the file back down to this version instead.
         #[arg(long, conflicts_with = "from")]
         to: Option<u32>,
+        /// Carry one mounted library's options back down to its config version, as `NAME=VERSION` (with
+        /// `--mount NAME=FILE`). The application's own version is not touched.
+        #[arg(long = "mount-to", value_name = "NAME=VERSION", conflicts_with_all = ["from", "to"])]
+        mount_to: Option<String>,
         /// Write the result over the file (after saving `<file>.bak`, which must not exist).
         #[arg(long)]
         write: bool,
@@ -178,15 +182,23 @@ fn migrate(
     file: &PathBuf,
     from: Option<u32>,
     to: Option<u32>,
+    mount_to: Option<&str>,
     write: bool,
     mounts: &[String],
 ) -> Result<(), String> {
     let s = load_schema_with(schema, mounts)?;
     let text = std::fs::read_to_string(file)
         .map_err(|e| format!("cannot read {}: {e}", file.display()))?;
-    let result = match to {
-        Some(to) => s.migrate_back(&text, to),
-        None => s.migrate(&text, from),
+    let result = match (mount_to, to) {
+        (Some(spec), _) => {
+            let (name, version) = spec
+                .split_once('=')
+                .and_then(|(n, v)| Some((n, v.parse::<u32>().ok()?)))
+                .ok_or("--mount-to needs NAME=VERSION, with a whole number")?;
+            s.migrate_mount_back(&text, name, version)
+        }
+        (None, Some(to)) => s.migrate_back(&text, to),
+        (None, None) => s.migrate(&text, from),
     }
     .map_err(|e| format!("{}: {e}", file.display()))?;
     for c in &result.changes {
@@ -333,7 +345,16 @@ fn main() -> ExitCode {
             to,
             write,
             mounts,
-        } => match migrate(&schema, &file, from, to, write, &mounts) {
+            mount_to,
+        } => match migrate(
+            &schema,
+            &file,
+            from,
+            to,
+            mount_to.as_deref(),
+            write,
+            &mounts,
+        ) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => fail(e),
         },

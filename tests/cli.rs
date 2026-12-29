@@ -216,3 +216,81 @@ fn explain_layers_a_config_file_below_the_environment_and_never_echoes_a_secret_
     );
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn migrate_carries_one_mounted_library_back() {
+    let d = tempfile::tempdir().unwrap();
+    let put = |name: &str, text: &str| {
+        let path = d.path().join(name);
+        std::fs::write(&path, text).unwrap();
+        path.to_str().unwrap().to_owned()
+    };
+    let schema = put(
+        "app.schema.toml",
+        "[project]\nname='app'\nversion='0.1.0'\nsummary='x'\nschema_version=1\n",
+    );
+    let frag = put(
+        "lib.toml",
+        "[fragment]\nname='lib'\nversion='1.0.0'\nschema_version=1\nconfig_version=2\n\n\
+         [[value]]\nkey='listen.port'\ntype='int'\ndefault=1\ndescription='p'\n\n\
+         [[migration]]\nfrom=1\nto=2\nops=[{ op='rename', from='port', to='listen.port' }]\n",
+    );
+    let file = put(
+        "app.toml",
+        "[web]\nconfig_version = 2\n\n[web.listen]\nport = 9000\n",
+    );
+    let mount = format!("web={frag}");
+    let o = run(
+        &[
+            "migrate",
+            &schema,
+            &file,
+            "--mount",
+            &mount,
+            "--mount-to",
+            "web=1",
+        ],
+        &[],
+    );
+    assert!(o.status.success(), "{}", text(&o));
+    let out = String::from_utf8_lossy(&o.stdout);
+    assert!(
+        out.contains("port = 9000") && !out.contains("[web.listen]"),
+        "{out}"
+    );
+    // A name that is not mounted is a named error, and `--to` cannot be given with it.
+    let o = run(
+        &[
+            "migrate",
+            &schema,
+            &file,
+            "--mount",
+            &mount,
+            "--mount-to",
+            "other=1",
+        ],
+        &[],
+    );
+    assert!(
+        !o.status.success() && text(&o).contains("other"),
+        "{}",
+        text(&o)
+    );
+    let o = run(
+        &[
+            "migrate",
+            &schema,
+            &file,
+            "--mount-to",
+            "web=1",
+            "--to",
+            "1",
+        ],
+        &[],
+    );
+    assert!(
+        !o.status.success() && text(&o).contains("cannot be used with"),
+        "{}",
+        text(&o)
+    );
+}

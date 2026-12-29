@@ -906,3 +906,73 @@ async fn a_change_a_module_plans_lists_its_follow_up_steps_as_not_done() {
     );
     let _ = web.idle_timeout(Duration::from_millis(1)).finished().await;
 }
+
+#[tokio::test]
+async fn a_bool_whose_module_offers_choices_lists_them() {
+    // Mutation pass 2026-12-28: `web` `page.rs` 136 (`&&` to `||`) would show plain `true`/`false` here.
+    use configurant::{Choice, ChoiceList, Modules};
+    let dir = tmp();
+    let file = dir.path().join("app.toml");
+    let web = Web::start(move || {
+        let schema = Schema::parse(
+            r#"
+[project]
+name = "demo"
+version = "0.1.0"
+summary = "a demo"
+schema_version = 1
+
+[[value]]
+key = "tls"
+type = "bool"
+provider = "tls"
+description = "use TLS"
+
+[[step]]
+id = "tls"
+title = "TLS"
+keys = ["tls"]
+"#,
+        )
+        .unwrap();
+        let mut modules = Modules::new();
+        modules
+            .register(Box::new(ChoiceList::new(
+                "tls",
+                vec![Choice::new("true", "the module's reason")],
+            )))
+            .unwrap();
+        let config = Loader::new(&schema).modules(&modules).build().unwrap();
+        Setup {
+            config,
+            modules: Some(modules),
+            needs: Needs::default(),
+            file,
+        }
+    })
+    .await
+    .unwrap();
+    let sid = log_in(&web).await;
+    let body = page(&web, &sid).await.body;
+    assert!(body.contains("reason</option>"), "{body}");
+    assert!(!body.contains(">false</option>"), "{body}");
+    let _ = web.idle_timeout(Duration::from_millis(1)).finished().await;
+}
+
+#[tokio::test]
+async fn a_file_that_cannot_be_read_is_reported_and_left_alone() {
+    // Mutation pass 2026-12-28: `web` `actor.rs` 189 (the `NotFound` guard to `true`) would treat any read
+    // error as an empty file and write over what is there.
+    let dir = tmp();
+    let file = dir.path().join("app.toml");
+    let not_text = [0xff, 0xfe, 0x00, 0x41];
+    std::fs::write(&file, not_text).unwrap();
+    let web = start(&file).await;
+    let sid = log_in(&web).await;
+    post(&web, &sid, "v.mode=server&action=next").await;
+    post(&web, &sid, "v.server.port=9000&action=next").await;
+    let done = post(&web, &sid, "action=confirm").await;
+    assert!(done.body.contains("cannot read"), "{}", done.body);
+    assert_eq!(std::fs::read(&file).unwrap(), not_text);
+    let _ = web.idle_timeout(Duration::from_millis(1)).finished().await;
+}
