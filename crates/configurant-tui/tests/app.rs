@@ -151,10 +151,10 @@ fn the_detail_says_which_layer_a_value_came_from_and_never_the_secret() {
     let first = screen(&app);
     assert!(first.contains("from the schema default"), "{first}");
     press(&mut app, KeyCode::Down);
-    let secret = screen(&app);
+    let detail = screen(&app);
     assert!(
-        secret.contains("from environment variable `DEMO_DB_PASSWORD`"),
-        "{secret}"
+        detail.contains("from environment variable `DEMO_DB_PASSWORD`"),
+        "{detail}"
     );
-    assert!(!secret.contains("hunter2"));
+    assert!(!detail.contains("hunter2"));
 }
